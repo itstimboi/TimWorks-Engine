@@ -9,4 +9,4 @@
 #include "Rendering/shaderClass.h"
 #include "Rendering/Vertex.h"
 #include "Sprites/Sprite.h"
-#include "Textures/Texture.h"
+#include "Textures/Material.h"

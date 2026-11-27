@@ -2,10 +2,12 @@
 
 #include <vector>
 
+#include "../Export.h"
+
 namespace TWE
 {
 
-class EBO
+class TWE_API EBO
 {
 public:
 

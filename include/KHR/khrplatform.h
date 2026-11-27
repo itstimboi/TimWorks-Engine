@@ -260,12 +260,23 @@ typedef signed   long  int     khronos_intptr_t;
 typedef unsigned long  int     khronos_uintptr_t;
 #endif
 
-#if defined(_WIN64)
+/* #if defined(_WIN64)
 typedef signed   long long int khronos_ssize_t;
 typedef unsigned long long int khronos_usize_t;
 #else
 typedef signed   long  int     khronos_ssize_t;
 typedef unsigned long  int     khronos_usize_t;
+#endif */
+
+#if defined(_MSC_VER)
+    typedef signed __int64   khronos_ssize_t;
+    typedef unsigned __int64 khronos_usize_t;
+#elif defined(__GNUC__) || defined(__clang__)
+    typedef signed   long int khronos_ssize_t;
+    typedef unsigned long int khronos_usize_t;
+#else
+    typedef signed   long int khronos_ssize_t;
+    typedef unsigned long int khronos_usize_t;
 #endif
 
 #if KHRONOS_SUPPORT_FLOAT

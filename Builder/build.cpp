@@ -1532,6 +1532,85 @@ int main(int argc, char* argv[])
         );
 
 
+        // ImGui::Begin(
+        //     "Console",
+        //     nullptr,
+        //     ImGuiWindowFlags_NoMove |
+        //     ImGuiWindowFlags_NoCollapse
+        // );
+
+
+        // // --------------------------------------------------------
+        // // Console controls
+        // // --------------------------------------------------------
+
+        // ImGui::Checkbox(
+        //     "Auto-scroll",
+        //     &consoleAutoScroll
+        // );
+
+
+        // ImGui::SameLine();
+
+
+        // if (commandRunning.load())
+        // {
+        //     ImGui::Text(
+        //         "Building..."
+        //     );
+        // }
+        // else
+        // {
+        //     ImGui::Text(
+        //         "Ready"
+        //     );
+        // }
+
+
+        // ImGui::Separator();
+
+
+        // // --------------------------------------------------------
+        // // Console output
+        // // --------------------------------------------------------
+
+        // ImGui::BeginChild(
+        //     "ConsoleOutput",
+        //     ImVec2(0, 0),
+        //     true,
+        //     ImGuiWindowFlags_HorizontalScrollbar
+        // );
+
+
+        // {
+        //     std::lock_guard<std::mutex> lock(
+        //         consoleMutex
+        //     );
+
+
+        //     if (!consoleOutput.empty())
+        //     {
+        //         ImGui::TextUnformatted(
+        //             consoleOutput.c_str()
+        //         );
+
+
+        //         if (consoleAutoScroll &&
+        //             ImGui::GetScrollY() >=
+        //             ImGui::GetScrollMaxY() - 20.0f)
+        //         {
+        //             ImGui::SetScrollHereY(1.0f);
+        //         }
+        //     }
+        // }
+
+
+        // ImGui::EndChild();
+
+
+        // ImGui::End();
+
+
         ImGui::Begin(
             "Console",
             nullptr,
@@ -1539,41 +1618,26 @@ int main(int argc, char* argv[])
             ImGuiWindowFlags_NoCollapse
         );
 
-
-        // --------------------------------------------------------
         // Console controls
-        // --------------------------------------------------------
-
         ImGui::Checkbox(
             "Auto-scroll",
             &consoleAutoScroll
         );
 
-
         ImGui::SameLine();
-
 
         if (commandRunning.load())
         {
-            ImGui::Text(
-                "Building..."
-            );
+            ImGui::Text("Building...");
         }
         else
         {
-            ImGui::Text(
-                "Ready"
-            );
+            ImGui::Text("Ready");
         }
-
 
         ImGui::Separator();
 
-
-        // --------------------------------------------------------
         // Console output
-        // --------------------------------------------------------
-
         ImGui::BeginChild(
             "ConsoleOutput",
             ImVec2(0, 0),
@@ -1581,19 +1645,14 @@ int main(int argc, char* argv[])
             ImGuiWindowFlags_HorizontalScrollbar
         );
 
-
         {
-            std::lock_guard<std::mutex> lock(
-                consoleMutex
-            );
-
+            std::lock_guard<std::mutex> lock(consoleMutex);
 
             if (!consoleOutput.empty())
             {
                 ImGui::TextUnformatted(
                     consoleOutput.c_str()
                 );
-
 
                 if (consoleAutoScroll &&
                     ImGui::GetScrollY() >=
@@ -1604,9 +1663,7 @@ int main(int argc, char* argv[])
             }
         }
 
-
         ImGui::EndChild();
-
 
         ImGui::End();
 

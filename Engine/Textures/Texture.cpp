@@ -1,213 +1,320 @@
 
 #include "Texture.h"
 
-#include <glad/glad46.h>
-#include "stb/stb_image.h"
+#include "Texture46GL.h"
+#include "Texture10GL.h"
+
+// Use your engine's graphics selection declarations.
+#include "../Graphics/Graphics.h"
 
 #include <iostream>
+#include <limits>
 
 namespace TWE
 {
-    static void UploadTexture(
-        unsigned int& textureID,
-        const unsigned char* bytes,
-        int width,
-        int height,
-        int channels,
-        unsigned int slot
-    )
+    namespace
     {
-        if (!bytes || width <= 0 || height <= 0)
+        std::unique_ptr<ITextureBackend> CreateTextureBackend(
+            const unsigned char* imageData,
+            int imageSize,
+            const char* filename,
+            const char* texType,
+            unsigned int textureUnit,
+            bool bilinearFiltering
+        )
         {
-            std::cerr << "[TimWorks] Invalid texture image data.\n";
-            return;
+            std::cerr << "[Texture] CreateTextureBackend entered.\n";
+
+            std::cerr << "[Texture] imageData: "
+                    << static_cast<const void*>(imageData) << '\n';
+
+            std::cerr << "[Texture] imageSize: "
+                    << imageSize << '\n';
+
+            std::cerr << "[Texture] filename: "
+                    << (filename ? filename : "(null)") << '\n';
+
+            std::cerr << "[Texture] About to call GetGLRenderer()\n";
+
+            const GLRenderer renderer = GetGLRenderer();
+
+            std::cerr << "[Texture] GetGLRenderer() returned successfully.\n";
+
+            std::cerr << "[Texture] Renderer value: "
+                    << static_cast<int>(renderer) << '\n';
+
+            switch (renderer)
+            {
+                case GLRenderer::gl46:
+                {
+                    std::cerr << "[Texture] Selecting GL46 backend.\n";
+
+                    if (filename)
+                    {
+                        return std::make_unique<TextureGL46>(
+                            filename, texType, textureUnit
+                        );
+                    }
+
+                    return std::make_unique<TextureGL46>(
+                        imageData, imageSize, texType, textureUnit
+                    );
+                }
+
+                case GLRenderer::gl10:
+                {
+                    std::cerr << "[Texture] Selecting GL10 backend.\n";
+
+                    if (filename)
+                    {
+                        return std::make_unique<Texture10GL>(
+                            filename, bilinearFiltering
+                        );
+                    }
+
+                    if (!imageData || imageSize <= 0)
+                    {
+                        std::cerr << "[Texture] Invalid memory image input.\n";
+                        return NULL;
+                    }
+
+                    std::cerr << "[Texture] Copying image bytes...\n";
+
+                    std::vector<uint8_t> bytes(
+                        imageData,
+                        imageData + imageSize
+                    );
+
+                    std::cerr << "[Texture] Byte copy complete. Size: "
+                            << bytes.size() << '\n';
+
+                    std::cerr << "[Texture] Constructing Texture10GL...\n";
+
+                    auto result = std::make_unique<Texture10GL>(
+                        bytes,
+                        bilinearFiltering
+                    );
+
+                    std::cerr << "[Texture] Texture10GL constructor returned.\n";
+
+                    return result;
+                }
+
+                default:
+                {
+                    std::cerr
+                        << "[Texture] No supported OpenGL texture backend.\n";
+
+                    return NULL;
+                }
+            }
         }
-
-        GLenum format = GL_RGB;
-
-        if (channels == 1)
-            format = GL_RED;
-        else if (channels == 3)
-            format = GL_RGB;
-        else if (channels == 4)
-            format = GL_RGBA;
-        else
-        {
-            std::cerr << "[TimWorks] Unsupported texture channel count.\n";
-            return;
-        }
-
-        glGenTextures(1, &textureID);
-        glActiveTexture(slot);
-        glBindTexture(GL_TEXTURE_2D, textureID);
-
-        glTexParameteri(
-            GL_TEXTURE_2D,
-            GL_TEXTURE_MIN_FILTER,
-            GL_LINEAR_MIPMAP_LINEAR
-        );
-
-        glTexParameteri(
-            GL_TEXTURE_2D,
-            GL_TEXTURE_MAG_FILTER,
-            GL_LINEAR
-        );
-
-        glTexParameteri(
-            GL_TEXTURE_2D,
-            GL_TEXTURE_WRAP_S,
-            GL_REPEAT
-        );
-
-        glTexParameteri(
-            GL_TEXTURE_2D,
-            GL_TEXTURE_WRAP_T,
-            GL_REPEAT
-        );
-
-        glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            format,
-            width,
-            height,
-            0,
-            format,
-            GL_UNSIGNED_BYTE,
-            bytes
-        );
-
-        glGenerateMipmap(GL_TEXTURE_2D);
-
-        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     Texture::Texture(
-        const char* image,
+        const char* filename,
         const char* texType,
-        unsigned int slot
+        unsigned int textureUnit,
+        bool bilinearFiltering
     )
-        : type(texType),
-          unit(slot - GL_TEXTURE0)
     {
-        int width = 0;
-        int height = 0;
-        int channels = 0;
-
-        stbi_set_flip_vertically_on_load(true);
-
-        unsigned char* bytes = stbi_load(
-            image,
-            &width,
-            &height,
-            &channels,
-            0
+        CreateFromFile(
+            filename,
+            texType,
+            textureUnit,
+            bilinearFiltering
         );
-
-        if (!bytes)
-        {
-            std::cerr
-                << "[TimWorks] Failed to load texture: "
-                << (image ? image : "(null)")
-                << "\n";
-
-            return;
-        }
-
-        UploadTexture(
-            ID,
-            bytes,
-            width,
-            height,
-            channels,
-            slot
-        );
-
-        stbi_image_free(bytes);
     }
 
     Texture::Texture(
         const unsigned char* imageData,
         int imageSize,
         const char* texType,
-        unsigned int slot
+        unsigned int textureUnit,
+        bool bilinearFiltering
     )
-        : type(texType),
-          unit(slot - GL_TEXTURE0)
     {
-        if (!imageData || imageSize <= 0)
-        {
-            std::cerr << "[TimWorks] Empty embedded texture.\n";
-            return;
-        }
+        std::cerr << "[Texture] Memory constructor entered.\n";
 
-        int width = 0;
-        int height = 0;
-        int channels = 0;
+        std::cerr << "[Texture] Image size: "
+                << imageSize << '\n';
 
-        stbi_set_flip_vertically_on_load(true);
+        std::cerr << "[Texture] Calling CreateFromMemory...\n";
 
-        unsigned char* pixels = stbi_load_from_memory(
+        CreateFromMemory(
             imageData,
             imageSize,
-            &width,
-            &height,
-            &channels,
-            0
+            texType,
+            textureUnit,
+            bilinearFiltering
         );
 
-        if (!pixels)
+        std::cerr << "[Texture] CreateFromMemory returned.\n";
+    }
+
+    Texture::Texture(
+        const std::vector<uint8_t>& imageData,
+        const char* texType,
+        unsigned int textureUnit,
+        bool bilinearFiltering
+    )
+    {
+        if (imageData.empty() ||
+            imageData.size() >
+                static_cast<size_t>(
+                    std::numeric_limits<int>::max()
+                ))
         {
             std::cerr
-                << "[TimWorks] Failed to decode embedded texture: "
-                << stbi_failure_reason()
-                << "\n";
-
+                << "[TimWorks] Invalid embedded texture data.\n";
             return;
         }
 
-        UploadTexture(
-            ID,
-            pixels,
-            width,
-            height,
-            channels,
-            slot
+        CreateFromMemory(
+            imageData.data(),
+            static_cast<int>(imageData.size()),
+            texType,
+            textureUnit,
+            bilinearFiltering
         );
+    }
 
-        stbi_image_free(pixels);
+    void Texture::CreateFromFile(
+        const char* filename,
+        const char* texType,
+        unsigned int textureUnit,
+        bool bilinearFiltering
+    )
+    {
+        if (!filename || filename[0] == '\0')
+        {
+            std::cerr
+                << "[TimWorks] Invalid texture filename.\n";
+            return;
+        }
+
+        // A null imageData indicates file loading.
+        backend = CreateTextureBackend(
+            NULL,
+            0,
+            filename,
+            texType,
+            textureUnit,
+            bilinearFiltering
+        );
+    }
+
+    // Texture::Texture(
+    //     const unsigned char* imageData,
+    //     int imageSize,
+    //     const char* texType,
+    //     unsigned int textureUnit,
+    //     bool bilinearFiltering
+    // )
+    // {
+    //     std::cerr << "[Texture] Memory constructor entered.\n";
+    //
+    //     std::cerr << "[Texture] Image size: "
+    //             << imageSize << '\n';
+    //
+    //     std::cerr << "[Texture] Calling CreateFromMemory...\n";
+    //
+    //     CreateFromMemory(
+    //         imageData,
+    //         imageSize,
+    //         texType,
+    //         textureUnit,
+    //         bilinearFiltering
+    //     );
+    // 
+    //     std::cerr << "[Texture] CreateFromMemory returned.\n";
+    // }
+
+    void Texture::Bind() const
+    {
+        if (backend)
+            backend->Bind();
+    }
+
+    void Texture::UnBind() const
+    {
+        if (backend)
+            backend->UnBind();
+    }
+
+    void Texture::Delete()
+    {
+        if (backend)
+        {
+            backend->Delete();
+            backend.reset();
+        }
     }
 
     void Texture::texUnit(
         Shader& shader,
         const char* uniform,
-        unsigned int textureUnit
+        unsigned int unit
     )
     {
-        shader.Activate();
-        shader.SetInt(uniform, static_cast<int>(textureUnit));
-    }
-
-    void Texture::Bind()
-    {
-        if (ID == 0)
-            return;
-
-        glActiveTexture(GL_TEXTURE0 + unit);
-        glBindTexture(GL_TEXTURE_2D, ID);
-    }
-
-    void Texture::UnBind()
-    {
-        glBindTexture(GL_TEXTURE_2D, 0);
-    }
-
-    void Texture::Delete()
-    {
-        if (ID != 0)
+        if (backend)
         {
-            glDeleteTextures(1, &ID);
-            ID = 0;
+            backend->SetUnit(
+                shader,
+                uniform,
+                unit
+            );
         }
+    }
+
+    bool Texture::IsLoaded() const
+    {
+        std::cerr << "[Texture] IsLoaded() called.\n";
+
+        if (!backend)
+        {
+            std::cerr << "[Texture] Backend is null.\n";
+            return false;
+        }
+
+        std::cerr << "[Texture] Backend exists.\n";
+
+        const bool loaded = backend->IsLoaded();
+
+        std::cerr << "[Texture] Backend IsLoaded(): "
+                << loaded << '\n';
+
+        return loaded;
+    }
+
+    void Texture::CreateFromMemory(
+        const unsigned char* imageData,
+        int imageSize,
+        const char* texType,
+        unsigned int textureUnit,
+        bool bilinearFiltering
+    )
+    {
+        std::cerr << "[Texture] CreateFromMemory entered.\n";
+
+        if (!imageData || imageSize <= 0)
+        {
+            std::cerr << "[Texture] Invalid image data.\n";
+            return;
+        }
+
+        std::cerr << "[Texture] Calling CreateTextureBackend...\n";
+
+        backend = CreateTextureBackend(
+            imageData,
+            imageSize,
+            NULL,
+            texType,
+            textureUnit,
+            bilinearFiltering
+        );
+
+        std::cerr << "[Texture] Backend creation returned. Backend: "
+                << (backend ? "valid" : "null") << '\n';
     }
 }

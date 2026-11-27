@@ -1,456 +1,300 @@
 #include "Audio.h"
 
+#include <TWAPI/TW_audio.h>
+
 #include <iostream>
-#include <unordered_map>
-#include <memory>
-#include <mutex>
-
-#include <filesystem>
-
-#define MINIAUDIO_IMPLEMENTATION
-#include "miniaudio.h"
-
-#ifdef PlaySound
-#undef PlaySound
-#endif
+#include <map>
+#include <string>
+#include <utility>
 
 namespace
 {
+    // =============================================================
+    // Cached sound
+    // =============================================================
+
     struct CachedSound
     {
         std::string path;
 
-        std::unique_ptr<ma_sound> sound;
+        TWAPI_Audio* audio;
 
-        float volume = 1.0f;
-		float panning = 0.0f;
+        float volume;
+        float panning;
+
+        bool is3D;
+
+        CachedSound()
+        {
+            audio = NULL;
+            volume = 1.0f;
+            panning = 0.0f;
+            is3D = false;
+        }
     };
 
 
-    ma_engine g_Engine;
+    // =============================================================
+    // Global audio state
+    // =============================================================
 
     bool g_Initialized = false;
 
     TWE::Audio::SoundHandle g_NextSoundHandle = 1;
 
-    std::unordered_map<TWE::Audio::SoundHandle, CachedSound> g_Sounds;
+    typedef std::map<
+        TWE::Audio::SoundHandle,
+        CachedSound
+    > SoundMap;
 
-    std::mutex g_AudioMutex;
+    SoundMap g_Sounds;
+
+
+    // =============================================================
+    // Helpers
+    // =============================================================
+
+    float ClampVolume(float volume)
+    {
+        if (volume < 0.0f)
+            return 0.0f;
+
+        if (volume > 1.0f)
+            return 1.0f;
+
+        return volume;
+    }
+
+
+    float ClampPanning(float panning)
+    {
+        if (panning < -1.0f)
+            return -1.0f;
+
+        if (panning > 1.0f)
+            return 1.0f;
+
+        return panning;
+    }
+
+
+    CachedSound* GetSound(
+        TWE::Audio::SoundHandle handle
+    )
+    {
+        SoundMap::iterator it = g_Sounds.find(handle);
+
+        if (it == g_Sounds.end())
+            return NULL;
+
+        return &it->second;
+    }
+
+
+    TWAPI_Vector3 ToTWAPI(const glm::vec3& position)
+    {
+        TWAPI_Vector3 result;
+
+        result.x = position.x;
+        result.y = position.y;
+        result.z = position.z;
+
+        return result;
+    }
+
+
+    void ApplyProperties(CachedSound& sound)
+    {
+        if (sound.audio == NULL)
+            return;
+
+        TWAPI_SetAudioVolume(
+            sound.audio,
+            sound.volume
+        );
+
+        TWAPI_SetAudioPan(
+            sound.audio,
+            sound.panning
+        );
+    }
 }
+
+
+// ================================================================
+// TWE Audio
+// ================================================================
 
 namespace TWE
 {
+    namespace Audio
+    {
+        // =========================================================
+        // Init
+        // =========================================================
 
-	namespace Audio
-	{
+        bool Init()
+        {
+            if (g_Initialized)
+                return true;
 
-		// =========================================================
-		// Init
-		// =========================================================
+            if (!TWAPI_AudioInit())
+            {
+                std::cerr
+                    << "Audio: Failed to initialize TWAPI audio.\n";
 
-		bool Init()
-		{
-			if (g_Initialized)
-				return true;
+                return false;
+            }
 
+            g_Initialized = true;
 
-			ma_engine_config config = ma_engine_config_init();
+            std::cout
+                << "Audio initialized using TWAPI.\n";
 
-			ma_result result = ma_engine_init(
-				&config,
-				&g_Engine
-			);
+            return true;
+        }
 
 
-			if (result != MA_SUCCESS)
-			{
-				std::cerr
-					<< "Audio: Failed to initialize audio engine.\n";
+        // =========================================================
+        // Shutdown
+        // =========================================================
 
-				return false;
-			}
+        void Shutdown()
+        {
+            if (!g_Initialized)
+                return;
 
+            SoundMap::iterator it;
 
-			g_Initialized = true;
+            for (it = g_Sounds.begin(); it != g_Sounds.end(); ++it)
+            {
+                CachedSound& sound = it->second;
 
+                if (sound.audio != NULL)
+                {
+                    TWAPI_StopAudio(sound.audio);
+                    TWAPI_FreeAudio(sound.audio);
 
-			std::cout
-				<< "Audio initialized.\n";
+                    sound.audio = NULL;
+                }
+            }
 
+            g_Sounds.clear();
 
-			return true;
-		}
+            TWAPI_AudioShutdown();
 
+            g_Initialized = false;
+            g_NextSoundHandle = 1;
 
-		// =========================================================
-		// Shutdown
-		// =========================================================
+            std::cout
+                << "Audio shut down.\n";
+        }
 
-		void Shutdown()
-		{
-			std::lock_guard<std::mutex> lock(g_AudioMutex);
 
+        // =========================================================
+        // Pre_CacheSound
+        // =========================================================
 
-			if (!g_Initialized)
-				return;
+        SoundHandle Pre_CacheSound(const std::string& path)
+        {
+            if (!g_Initialized)
+            {
+                std::cerr
+                    << "Audio: Audio system is not initialized.\n";
 
+                return 0;
+            }
 
-			for (auto& pair : g_Sounds)
-			{
-				CachedSound& sound = pair.second;
+            if (path.empty())
+            {
+                std::cerr
+                    << "Audio: Invalid audio path.\n";
 
+                return 0;
+            }
 
-				if (sound.sound)
-				{
-					ma_sound_uninit(
-						sound.sound.get()
-					);
-				}
-			}
 
+            // Check existing cache.
 
-			g_Sounds.clear();
+            SoundMap::iterator it;
 
+            for (it = g_Sounds.begin(); it != g_Sounds.end(); ++it)
+            {
+                if (it->second.path == path)
+                    return it->first;
+            }
 
-			ma_engine_uninit(&g_Engine);
 
+            std::cout
+                << "Audio: Loading:\n"
+                << "  " << path << "\n";
 
-			g_Initialized = false;
 
+            // Load audio using TWAPI.
 
-			std::cout
-				<< "Audio shut down.\n";
-		}
-		
-		SoundHandle Pre_CacheSound(const std::string& path)
-		{
-			if (!g_Initialized)
-			{
-				std::cerr
-					<< "Audio: Audio system is not initialized.\n";
+            TWAPI_Audio* audio = TWAPI_LoadAudio(
+                path.c_str()
+            );
 
-				return 0;
-			}
+            if (audio == NULL)
+            {
+                std::cerr
+                    << "Audio: TWAPI failed to load:\n"
+                    << "  " << path << "\n";
 
-			// Check the path first
-			if (!std::filesystem::exists(path))
-			{
-				std::cerr
-					<< "Audio: File does not exist:\n"
-					<< "  " << path << "\n";
+                return 0;
+            }
 
-				std::cerr
-					<< "Audio: Current working directory:\n"
-					<< "  " << std::filesystem::current_path() << "\n";
 
-				return 0;
-			}
+            // Generate a handle.
 
-			std::cout
-				<< "Audio: Loading:\n"
-				<< "  " << std::filesystem::absolute(path)
-				<< "\n";
+            SoundHandle handle = g_NextSoundHandle++;
 
+            if (handle == 0)
+                handle = g_NextSoundHandle++;
 
-			std::lock_guard<std::mutex> lock(g_AudioMutex);
 
+            // Store sound.
 
-			// Check if already cached
-			for (const auto& pair : g_Sounds)
-			{
-				if (pair.second.path == path)
-				{
-					return pair.first;
-				}
-			}
+            CachedSound cachedSound;
 
+            cachedSound.path = path;
+            cachedSound.audio = audio;
+            cachedSound.volume = 1.0f;
+            cachedSound.panning = 0.0f;
+            cachedSound.is3D = false;
 
-			auto sound = std::make_unique<ma_sound>();
-
-
-			ma_result result = ma_sound_init_from_file(
-				&g_Engine,
-				path.c_str(),
-				MA_SOUND_FLAG_DECODE,
-				nullptr,
-				nullptr,
-				sound.get()
-			);
-
-
-			if (result != MA_SUCCESS)
-			{
-				std::cerr
-					<< "Audio: miniaudio failed to load:\n"
-					<< "  " << path << "\n"
-					<< "  Error code: " << result << "\n"
-					<< "  Error: " << ma_result_description(result)
-					<< "\n";
-
-				return 0;
-			}
-
-
-			SoundHandle handle = g_NextSoundHandle++;
-
-
-			CachedSound cachedSound;
-
-			cachedSound.path = path;
-			cachedSound.sound = std::move(sound);
-			cachedSound.volume = 1.0f;
-
-
-			g_Sounds.emplace(
-				handle,
-				std::move(cachedSound)
-			);
-
-
-			std::cout
-				<< "Audio: Precached \""
-				<< path
-				<< "\" as sound "
-				<< handle
-				<< "\n";
-
-
-			return handle;
-		}
-
-		// =========================================================
-		// PlaySound
-		// =========================================================
-
-		void PlaySound(
-			SoundHandle sound,
-			bool loop
-		)
-		{
-			if (!g_Initialized)
-				return;
-
-
-			std::lock_guard<std::mutex> lock(g_AudioMutex);
-
-
-			auto it = g_Sounds.find(sound);
-
-
-			if (it == g_Sounds.end())
-			{
-				std::cerr
-					<< "Audio: Invalid sound handle: "
-					<< sound
-					<< "\n";
-
-				return;
-			}
-
-
-			CachedSound& cachedSound = it->second;
-
-
-			ma_sound* audio = cachedSound.sound.get();
-
-
-			// -----------------------------------------------------
-			// Set looping
-			// -----------------------------------------------------
-
-			ma_sound_set_looping(
-				audio,
-				loop
-			);
-
-
-			// -----------------------------------------------------
-			// Reset to beginning
-			// -----------------------------------------------------
-
-			ma_sound_seek_to_pcm_frame(
-				audio,
-				0
-			);
-
-
-			// -----------------------------------------------------
-			// Apply volume
-			// -----------------------------------------------------
-
-			ma_sound_set_volume(
-				audio,
-				cachedSound.volume
-			);
-
-			// -----------------------------------------------------
-			// Apply panning
-			// -----------------------------------------------------
-
-			ma_sound_set_pan(
-                audio,
-                cachedSound.panning
+            g_Sounds.insert(
+                std::make_pair(handle, cachedSound)
             );
 
 
-			// -----------------------------------------------------
-			// Play
-			// -----------------------------------------------------
+            std::cout
+                << "Audio: Precached \""
+                << path
+                << "\" as sound "
+                << handle
+                << "\n";
 
-			ma_result result = ma_sound_start(audio);
-
-
-			if (result != MA_SUCCESS)
-			{
-				std::cerr
-					<< "Audio: Failed to play sound "
-					<< sound
-					<< "\n";
-			}
-		}
+            return handle;
+        }
 
 
-		// =========================================================
-		// StopSound
-		// =========================================================
-
-		void StopSound(
-			SoundHandle sound
-		)
-		{
-			if (!g_Initialized)
-				return;
-
-
-			std::lock_guard<std::mutex> lock(g_AudioMutex);
-
-
-			auto it = g_Sounds.find(sound);
-
-
-			if (it == g_Sounds.end())
-				return;
-
-
-			CachedSound& cachedSound = it->second;
-
-
-			ma_sound_stop(
-				cachedSound.sound.get()
-			);
-
-
-			// Reset position so the next PlaySound starts
-			// from the beginning.
-
-			ma_sound_seek_to_pcm_frame(
-				cachedSound.sound.get(),
-				0
-			);
-		}
-
-
-		// =========================================================
-		// SetVolume
-		// =========================================================
-
-		void SetVolume(
-			SoundHandle sound,
-			float volume
-		)
-		{
-			if (!g_Initialized)
-				return;
-
-
-			std::lock_guard<std::mutex> lock(g_AudioMutex);
-
-
-			auto it = g_Sounds.find(sound);
-
-
-			if (it == g_Sounds.end())
-				return;
-
-
-			CachedSound& cachedSound = it->second;
-
-
-			// Clamp volume
-
-			if (volume < 0.0f)
-				volume = 0.0f;
-
-			if (volume > 1.0f)
-				volume = 1.0f;
-
-
-			cachedSound.volume = volume;
-
-
-			ma_sound_set_volume(
-				cachedSound.sound.get(),
-				volume
-			);
-		}
-		
-		void SetPanning(SoundHandle sound, float panning)
-		{
-			if (!g_Initialized)
-				return;
-			
-			std::lock_guard<std::mutex> lock(g_AudioMutex);
-
-
-			auto it = g_Sounds.find(sound);
-
-
-			if (it == g_Sounds.end())
-				return;
-
-
-			CachedSound& cachedSound = it->second;
-
-
-			// Clamp panning
-
-			if (panning < -1.0f)
-				panning = -1.0f;
-
-			if (panning > 1.0f)
-				panning = 1.0f;
-
-
-			cachedSound.panning = panning;
-
-
-			ma_sound_set_pan(
-				cachedSound.sound.get(),
-				panning
-			);
-		}
-
-		// =========================================================
-        // PlaySound3D
+        // =========================================================
+        // PlaySound
         // =========================================================
 
-        void PlaySound3D(
-            SoundHandle sound, 
-			glm::vec3 position,
+        void PlaySound(
+            SoundHandle sound,
             bool loop
         )
         {
             if (!g_Initialized)
                 return;
 
+            CachedSound* cachedSound = GetSound(sound);
 
-            std::lock_guard<std::mutex> lock(g_AudioMutex);
-
-
-            auto it = g_Sounds.find(sound);
-
-
-            if (it == g_Sounds.end())
+            if (cachedSound == NULL)
             {
                 std::cerr
                     << "Audio: Invalid sound handle: "
@@ -460,53 +304,183 @@ namespace TWE
                 return;
             }
 
+            TWAPI_Audio* audio = cachedSound->audio;
 
-            CachedSound& cachedSound =
-                it->second;
-
-
-            ma_sound* audio =
-                cachedSound.sound.get();
+            if (audio == NULL)
+                return;
 
 
-            // Enable 3D spatialization.
+            // Disable 3D spatialization.
 
-            ma_sound_set_spatialization_enabled(
+            TWAPI_DisableAudio3D(audio);
+
+            cachedSound->is3D = false;
+
+
+            // Apply looping.
+
+            TWAPI_SetAudioLooping(
                 audio,
-                MA_TRUE
-            );
-
-			ma_sound_set_position(
-				audio,
-				position.x,
-				position.y,
-				position.z
-			);
-
-
-            ma_sound_set_looping(
-                audio,
-                loop
+                loop ? 1 : 0
             );
 
 
-            ma_sound_seek_to_pcm_frame(
+            // Apply volume and panning.
+
+            ApplyProperties(*cachedSound);
+
+
+            // Restart from beginning.
+
+            TWAPI_RewindAudio(audio);
+
+
+            // Play.
+
+            if (!TWAPI_PlayAudio(audio))
+            {
+                std::cerr
+                    << "Audio: Failed to play sound "
+                    << sound
+                    << "\n";
+            }
+        }
+
+
+        // =========================================================
+        // StopSound
+        // =========================================================
+
+        void StopSound(SoundHandle sound)
+        {
+            if (!g_Initialized)
+                return;
+
+            CachedSound* cachedSound = GetSound(sound);
+
+            if (cachedSound == NULL || cachedSound->audio == NULL)
+                return;
+
+            TWAPI_StopAudio(cachedSound->audio);
+
+            TWAPI_RewindAudio(cachedSound->audio);
+        }
+
+
+        // =========================================================
+        // SetVolume
+        // =========================================================
+
+        void SetVolume(
+            SoundHandle sound,
+            float volume
+        )
+        {
+            if (!g_Initialized)
+                return;
+
+            CachedSound* cachedSound = GetSound(sound);
+
+            if (cachedSound == NULL || cachedSound->audio == NULL)
+                return;
+
+            cachedSound->volume = ClampVolume(volume);
+
+            TWAPI_SetAudioVolume(
+                cachedSound->audio,
+                cachedSound->volume
+            );
+        }
+
+
+        // =========================================================
+        // SetPanning
+        // =========================================================
+
+        void SetPanning(
+            SoundHandle sound,
+            float panning
+        )
+        {
+            if (!g_Initialized)
+                return;
+
+            CachedSound* cachedSound = GetSound(sound);
+
+            if (cachedSound == NULL || cachedSound->audio == NULL)
+                return;
+
+            cachedSound->panning = ClampPanning(panning);
+
+            TWAPI_SetAudioPan(
+                cachedSound->audio,
+                cachedSound->panning
+            );
+        }
+
+
+        // =========================================================
+        // PlaySound3D
+        // =========================================================
+
+        void PlaySound3D(
+            SoundHandle sound,
+            glm::vec3 position,
+            bool loop
+        )
+        {
+            if (!g_Initialized)
+                return;
+
+            CachedSound* cachedSound = GetSound(sound);
+
+            if (cachedSound == NULL)
+            {
+                std::cerr
+                    << "Audio: Invalid 3D sound handle: "
+                    << sound
+                    << "\n";
+
+                return;
+            }
+
+            TWAPI_Audio* audio = cachedSound->audio;
+
+            if (audio == NULL)
+                return;
+
+
+            // Set 3D position.
+
+            TWAPI_SetAudioPosition(
                 audio,
-                0
+                ToTWAPI(position)
+            );
+
+            cachedSound->is3D = true;
+
+
+            // Apply looping.
+
+            TWAPI_SetAudioLooping(
+                audio,
+                loop ? 1 : 0
             );
 
 
-            ma_sound_set_volume(
-                audio,
-                cachedSound.volume
-            );
+            // Apply properties.
+
+            ApplyProperties(*cachedSound);
 
 
-            ma_result result =
-                ma_sound_start(audio);
+            // Restart.
+
+            TWAPI_RewindAudio(audio);
 
 
-            if (result != MA_SUCCESS)
+            // Play.
+
+            if (!TWAPI_PlayAudio(audio))
             {
                 std::cerr
                     << "Audio: Failed to play 3D sound "
@@ -520,35 +494,9 @@ namespace TWE
         // StopSound3D
         // =========================================================
 
-        void StopSound3D(
-            SoundHandle sound
-        )
+        void StopSound3D(SoundHandle sound)
         {
-            if (!g_Initialized)
-                return;
-
-
-            std::lock_guard<std::mutex> lock(g_AudioMutex);
-
-
-            auto it = g_Sounds.find(sound);
-
-
-            if (it == g_Sounds.end())
-                return;
-
-
-            ma_sound* audio =
-                it->second.sound.get();
-
-
-            ma_sound_stop(audio);
-
-
-            ma_sound_seek_to_pcm_frame(
-                audio,
-                0
-            );
+            StopSound(sound);
         }
 
 
@@ -561,10 +509,7 @@ namespace TWE
             float volume
         )
         {
-            SetVolume(
-                sound,
-                volume
-            );
+            SetVolume(sound, volume);
         }
 
 
@@ -577,12 +522,67 @@ namespace TWE
             float panning
         )
         {
-            SetPanning(
-                sound,
-                panning
+            SetPanning(sound, panning);
+        }
+
+
+        // =========================================================
+        // SetPosition3D
+        // =========================================================
+
+        void SetPosition3D(
+            SoundHandle sound,
+            glm::vec3 position
+        )
+        {
+            if (!g_Initialized)
+                return;
+
+            CachedSound* cachedSound = GetSound(sound);
+
+            if (cachedSound == NULL || cachedSound->audio == NULL)
+                return;
+
+            TWAPI_SetAudioPosition(
+                cachedSound->audio,
+                ToTWAPI(position)
+            );
+
+            cachedSound->is3D = true;
+        }
+
+
+        // =========================================================
+        // SetListener
+        // =========================================================
+
+        void SetListener(
+            glm::vec3 position,
+            glm::vec3 forward,
+            glm::vec3 up
+        )
+        {
+            if (!g_Initialized)
+                return;
+
+            TWAPI_SetAudioListener(
+                ToTWAPI(position),
+                ToTWAPI(forward),
+                ToTWAPI(up)
             );
         }
 
 
-	}
+        // =========================================================
+        // Update
+        // =========================================================
+
+        void Update(float deltaTime)
+        {
+            if (!g_Initialized)
+                return;
+
+            TWAPI_UpdateAudio(deltaTime);
+        }
+    }
 }

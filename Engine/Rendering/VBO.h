@@ -2,13 +2,12 @@
 
 #include <vector>
 
-#include <glm/glm.hpp>
-
 #include "Rendering/Vertex.h"
 
+#include "../Export.h"
 namespace TWE
 {
-class VBO
+class TWE_API VBO
 {
 public:
 

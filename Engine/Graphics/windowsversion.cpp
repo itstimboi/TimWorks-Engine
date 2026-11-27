@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "windowsversion.h"
 
@@ -21,11 +22,20 @@ BOOL GetRealWindowsVersion(OSVERSIONINFOEXW* osVersionInfo)
 
     if (hNtdll)
     {
-        RtlGetVersionPtr pRtlGetVersion =
-            (RtlGetVersionPtr)GetProcAddress(
-                hNtdll,
-                "RtlGetVersion"
+        FARPROC pFunction =
+            GetProcAddress(hNtdll, "RtlGetVersion");
+
+        RtlGetVersionPtr pRtlGetVersion = NULL;
+
+        if (pFunction &&
+            sizeof(pRtlGetVersion) == sizeof(pFunction))
+        {
+            memcpy(
+                &pRtlGetVersion,
+                &pFunction,
+                sizeof(pRtlGetVersion)
             );
+        }
 
         if (pRtlGetVersion)
         {
@@ -88,7 +98,7 @@ BOOL GetRealWindowsVersion(OSVERSIONINFOEXW* osVersionInfo)
         return FALSE;
     }
 
-    VS_FIXEDFILEINFO* vi = nullptr;
+    VS_FIXEDFILEINFO* vi = NULL;
     UINT len = 0;
 
     result =

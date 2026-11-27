@@ -1,518 +1,44 @@
-// #include "Input.h"
-
-// #include <cstring>
-
-// namespace TWE
-// {
-//     namespace Input
-//     {
-//         static GLFWwindow* g_Window = nullptr;
-
-//         static GLFWgamepadstate g_CurrentGamepadState[GLFW_JOYSTICK_LAST + 1]{};
-//         static GLFWgamepadstate g_PreviousGamepadState[GLFW_JOYSTICK_LAST + 1]{};
-
-//         static bool g_GamepadValid[GLFW_JOYSTICK_LAST + 1]{};
-//         static bool g_PreviousGamepadValid[GLFW_JOYSTICK_LAST + 1]{};
-
-
-//         // ============================================================
-//         // Initialization
-//         // ============================================================
-
-//         void Init(GLFWwindow* window)
-//         {
-//             g_Window = window;
-
-//             std::memset(
-//                 g_CurrentGamepadState,
-//                 0,
-//                 sizeof(g_CurrentGamepadState)
-//             );
-
-//             std::memset(
-//                 g_PreviousGamepadState,
-//                 0,
-//                 sizeof(g_PreviousGamepadState)
-//             );
-
-//             std::memset(
-//                 g_GamepadValid,
-//                 0,
-//                 sizeof(g_GamepadValid)
-//             );
-
-//             std::memset(
-//                 g_PreviousGamepadValid,
-//                 0,
-//                 sizeof(g_PreviousGamepadValid)
-//             );
-//         }
-
-
-//         // ============================================================
-//         // Update
-//         // ============================================================
-
-//         void Update()
-//         {
-//             if (!g_Window)
-//                 return;
-
-
-//             // --------------------------------------------------------
-//             // Save previous gamepad state
-//             // --------------------------------------------------------
-
-//             for (int i = 0; i <= GLFW_JOYSTICK_LAST; ++i)
-//             {
-//                 g_PreviousGamepadState[i] =
-//                     g_CurrentGamepadState[i];
-
-//                 g_PreviousGamepadValid[i] =
-//                     g_GamepadValid[i];
-//             }
-
-
-//             // --------------------------------------------------------
-//             // Get current gamepad states
-//             // --------------------------------------------------------
-
-//             for (int i = 0; i <= GLFW_JOYSTICK_LAST; ++i)
-//             {
-//                 g_GamepadValid[i] =
-//                     glfwGetGamepadState(
-//                         i,
-//                         &g_CurrentGamepadState[i]
-//                     );
-//             }
-//         }
-
-
-//         // ============================================================
-//         // Keyboard
-//         // ============================================================
-
-//         bool IsKeyDown(Key key)
-//         {
-//             if (!g_Window)
-//                 return false;
-
-//             return glfwGetKey(
-//                 g_Window,
-//                 static_cast<int>(key)
-//             ) == GLFW_PRESS;
-//         }
-
-
-//         bool IsKeyPressed(Key key)
-//         {
-//             if (!g_Window)
-//                 return false;
-
-//             static bool previous[GLFW_KEY_LAST + 1]{};
-
-//             int keyCode = static_cast<int>(key);
-
-//             if (keyCode < 0 || keyCode > GLFW_KEY_LAST)
-//                 return false;
-
-//             bool current =
-//                 glfwGetKey(
-//                     g_Window,
-//                     keyCode
-//                 ) == GLFW_PRESS;
-
-//             bool pressed =
-//                 current && !previous[keyCode];
-
-//             previous[keyCode] = current;
-
-//             return pressed;
-//         }
-
-
-//         bool IsKeyReleased(Key key)
-//         {
-//             if (!g_Window)
-//                 return false;
-
-//             static bool previous[GLFW_KEY_LAST + 1]{};
-
-//             int keyCode = static_cast<int>(key);
-
-//             if (keyCode < 0 || keyCode > GLFW_KEY_LAST)
-//                 return false;
-
-//             bool current =
-//                 glfwGetKey(
-//                     g_Window,
-//                     keyCode
-//                 ) == GLFW_PRESS;
-
-//             bool released =
-//                 !current && previous[keyCode];
-
-//             previous[keyCode] = current;
-
-//             return released;
-//         }
-
-
-//         // ============================================================
-//         // Mouse
-//         // ============================================================
-
-//         bool IsMouseButtonDown(MouseButton button)
-//         {
-//             if (!g_Window)
-//                 return false;
-
-//             return glfwGetMouseButton(
-//                 g_Window,
-//                 static_cast<int>(button)
-//             ) == GLFW_PRESS;
-//         }
-
-
-//         bool IsMouseButtonPressed(MouseButton button)
-//         {
-//             static bool previous[GLFW_MOUSE_BUTTON_LAST + 1]{};
-
-//             int buttonCode = static_cast<int>(button);
-
-//             if (buttonCode < 0 ||
-//                 buttonCode > GLFW_MOUSE_BUTTON_LAST)
-//             {
-//                 return false;
-//             }
-
-//             bool current =
-//                 IsMouseButtonDown(button);
-
-//             bool pressed =
-//                 current && !previous[buttonCode];
-
-//             previous[buttonCode] = current;
-
-//             return pressed;
-//         }
-
-
-//         bool IsMouseButtonReleased(MouseButton button)
-//         {
-//             static bool previous[GLFW_MOUSE_BUTTON_LAST + 1]{};
-
-//             int buttonCode = static_cast<int>(button);
-
-//             if (buttonCode < 0 ||
-//                 buttonCode > GLFW_MOUSE_BUTTON_LAST)
-//             {
-//                 return false;
-//             }
-
-//             bool current =
-//                 IsMouseButtonDown(button);
-
-//             bool released =
-//                 !current && previous[buttonCode];
-
-//             previous[buttonCode] = current;
-
-//             return released;
-//         }
-
-
-//         double GetMouseX()
-//         {
-//             if (!g_Window)
-//                 return 0.0;
-
-//             double x;
-//             double y;
-
-//             glfwGetCursorPos(
-//                 g_Window,
-//                 &x,
-//                 &y
-//             );
-
-//             return x;
-//         }
-
-
-//         double GetMouseY()
-//         {
-//             if (!g_Window)
-//                 return 0.0;
-
-//             double x;
-//             double y;
-
-//             glfwGetCursorPos(
-//                 g_Window,
-//                 &x,
-//                 &y
-//             );
-
-//             return y;
-//         }
-
-
-//         void GetMousePosition(double& x, double& y)
-//         {
-//             if (!g_Window)
-//             {
-//                 x = 0.0;
-//                 y = 0.0;
-//                 return;
-//             }
-
-//             glfwGetCursorPos(
-//                 g_Window,
-//                 &x,
-//                 &y
-//             );
-//         }
-
-
-//         // ============================================================
-//         // Gamepad
-//         // ============================================================
-
-//         bool IsGamepadConnected(int gamepad)
-//         {
-//             if (gamepad < 0 ||
-//                 gamepad > GLFW_JOYSTICK_LAST)
-//             {
-//                 return false;
-//             }
-
-//             return glfwJoystickPresent(gamepad) &&
-//                 glfwJoystickIsGamepad(gamepad);
-//         }
-
-
-//         bool IsGamepadDown(
-//             GamepadButton button,
-//             int gamepad
-//         )
-//         {
-//             if (!IsGamepadConnected(gamepad))
-//                 return false;
-
-//             int buttonCode =
-//                 static_cast<int>(button);
-
-//             if (buttonCode < 0 ||
-//                 buttonCode > GLFW_GAMEPAD_BUTTON_LAST)
-//             {
-//                 return false;
-//             }
-
-//             return
-//                 g_CurrentGamepadState[gamepad]
-//                     .buttons[buttonCode]
-//                 == GLFW_PRESS;
-//         }
-
-
-//         bool IsGamepadPressed(
-//             GamepadButton button,
-//             int gamepad
-//         )
-//         {
-//             if (!IsGamepadConnected(gamepad))
-//                 return false;
-
-//             int buttonCode =
-//                 static_cast<int>(button);
-
-//             if (buttonCode < 0 ||
-//                 buttonCode > GLFW_GAMEPAD_BUTTON_LAST)
-//             {
-//                 return false;
-//             }
-
-//             bool current =
-//                 g_CurrentGamepadState[gamepad]
-//                     .buttons[buttonCode]
-//                 == GLFW_PRESS;
-
-//             bool previous =
-//                 g_PreviousGamepadState[gamepad]
-//                     .buttons[buttonCode]
-//                 == GLFW_PRESS;
-
-//             return current && !previous;
-//         }
-
-
-//         bool IsGamepadReleased(
-//             GamepadButton button,
-//             int gamepad
-//         )
-//         {
-//             if (!IsGamepadConnected(gamepad))
-//                 return false;
-
-//             int buttonCode =
-//                 static_cast<int>(button);
-
-//             if (buttonCode < 0 ||
-//                 buttonCode > GLFW_GAMEPAD_BUTTON_LAST)
-//             {
-//                 return false;
-//             }
-
-//             bool current =
-//                 g_CurrentGamepadState[gamepad]
-//                     .buttons[buttonCode]
-//                 == GLFW_PRESS;
-
-//             bool previous =
-//                 g_PreviousGamepadState[gamepad]
-//                     .buttons[buttonCode]
-//                 == GLFW_PRESS;
-
-//             return !current && previous;
-//         }
-
-
-//         float GetGamepadAxis(
-//             GamepadAxis axis,
-//             int gamepad
-//         )
-//         {
-//             if (!IsGamepadConnected(gamepad))
-//                 return 0.0f;
-
-//             int axisCode =
-//                 static_cast<int>(axis);
-
-//             if (axisCode < 0 ||
-//                 axisCode > GLFW_GAMEPAD_AXIS_LAST)
-//             {
-//                 return 0.0f;
-//             }
-
-//             return
-//                 g_CurrentGamepadState[gamepad]
-//                     .axes[axisCode];
-//         }
-
-
-//         const char* GetGamepadName(int gamepad)
-//         {
-//             if (!IsGamepadConnected(gamepad))
-//                 return nullptr;
-
-//             return glfwGetGamepadName(gamepad);
-//         }
-//     }    
-// }
-
 #include "Input.h"
-#include <cstring>
+#include "../Graphics/twstuff.h"
 
-namespace TWE {
-namespace Input {
+#include <TWAPI/TWAPI.h>
 
-// ============================================================
-// Backend window handle
-// ============================================================
+#include <iostream>
 
-#if defined(__MINGW64__)
-
-static GLFWwindow* g_Window = nullptr;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-static void* g_Window = nullptr;
-
-#else
-
-#error "TimWorks Engine: Unsupported MinGW target."
-
-#endif
-
-
-// ============================================================
-// Gamepad state
-// GLFW3 has built-in gamepad support.
-// GLFW2 does not, so the GLFW2 implementation below is
-// intentionally a no-op until a legacy joystick layer is added.
-// ============================================================
-
-#if defined(__MINGW64__)
-
-static GLFWgamepadstate g_CurrentGamepadState[
-    GLFW_JOYSTICK_LAST + 1
-]{};
-
-static GLFWgamepadstate g_PreviousGamepadState[
-    GLFW_JOYSTICK_LAST + 1
-]{};
-
-static bool g_GamepadValid[
-    GLFW_JOYSTICK_LAST + 1
-]{};
-
-static bool g_PreviousGamepadValid[
-    GLFW_JOYSTICK_LAST + 1
-]{};
-
-#endif
-
-
-// ============================================================
-// Initialization
-// ============================================================
-
-void Init(
-#if defined(__MINGW64__)
-    void* window
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-    void* window
-#endif
-)
+namespace TWE
 {
-#if defined(__MINGW64__)
+namespace Input
+{
 
-    g_Window = static_cast<GLFWwindow*>(window);
+static TWAPI_Window* g_Window = NULL;
 
-    std::memset(
-        g_CurrentGamepadState,
-        0,
-        sizeof(g_CurrentGamepadState)
-    );
+bool Init(void* window)
+{
+    if (!window)
+    {
+        std::cerr << "[TWE Input] Invalid graphics window!" << std::endl;
+        return false;
+    }
 
-    std::memset(
-        g_PreviousGamepadState,
-        0,
-        sizeof(g_PreviousGamepadState)
-    );
+    g_Window = GetTWAPIWindow(window);
 
-    std::memset(
-        g_GamepadValid,
-        0,
-        sizeof(g_GamepadValid)
-    );
+    if (!g_Window)
+    {
+        std::cerr << "[TWE Input] Failed to retrieve TWAPI window!"
+                  << std::endl;
+        return false;
+    }
 
-    std::memset(
-        g_PreviousGamepadValid,
-        0,
-        sizeof(g_PreviousGamepadValid)
-    );
+    std::cout << "[TWE Input] Input initialized successfully."
+              << std::endl;
 
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    // GLFW2 uses a global window.
-    // Keep the parameter for API compatibility.
-    g_Window = window;
-
-#endif
+    return true;
 }
 
+void Shutdown()
+{
+    g_Window = NULL;
+}
 
 // ============================================================
 // Update
@@ -520,35 +46,7 @@ void Init(
 
 void Update()
 {
-#if defined(__MINGW64__)
-
-    // Save previous gamepad state.
-    for (int i = 0; i <= GLFW_JOYSTICK_LAST; ++i)
-    {
-        g_PreviousGamepadState[i] = g_CurrentGamepadState[i];
-        g_PreviousGamepadValid[i] = g_GamepadValid[i];
-
-        g_GamepadValid[i] = false;
-
-        if (glfwJoystickPresent(i) &&
-            glfwJoystickIsGamepad(i))
-        {
-            if (glfwGetGamepadState(
-                    i,
-                    &g_CurrentGamepadState[i]))
-            {
-                g_GamepadValid[i] = true;
-            }
-        }
-    }
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    // GLFW2 has no GLFW3-style gamepad API.
-    // Keyboard and mouse state are queried directly,
-    // so there is nothing to update here.
-
-#endif
+    // TWAPI_PollEvents() is called by the window system.
 }
 
 
@@ -556,123 +54,122 @@ void Update()
 // Keyboard
 // ============================================================
 
+static TWAPI_Key ToNativeKey(Key key)
+{
+    switch (key)
+    {
+        case Key::Space: return TWAPI_KEY_SPACE;
+
+        case Key::Num0: return TWAPI_KEY_0;
+        case Key::Num1: return TWAPI_KEY_1;
+        case Key::Num2: return TWAPI_KEY_2;
+        case Key::Num3: return TWAPI_KEY_3;
+        case Key::Num4: return TWAPI_KEY_4;
+        case Key::Num5: return TWAPI_KEY_5;
+        case Key::Num6: return TWAPI_KEY_6;
+        case Key::Num7: return TWAPI_KEY_7;
+        case Key::Num8: return TWAPI_KEY_8;
+        case Key::Num9: return TWAPI_KEY_9;
+
+        case Key::A: return TWAPI_KEY_A;
+        case Key::B: return TWAPI_KEY_B;
+        case Key::C: return TWAPI_KEY_C;
+        case Key::D: return TWAPI_KEY_D;
+        case Key::E: return TWAPI_KEY_E;
+        case Key::F: return TWAPI_KEY_F;
+        case Key::G: return TWAPI_KEY_G;
+        case Key::H: return TWAPI_KEY_H;
+        case Key::I: return TWAPI_KEY_I;
+        case Key::J: return TWAPI_KEY_J;
+        case Key::K: return TWAPI_KEY_K;
+        case Key::L: return TWAPI_KEY_L;
+        case Key::M: return TWAPI_KEY_M;
+        case Key::N: return TWAPI_KEY_N;
+        case Key::O: return TWAPI_KEY_O;
+        case Key::P: return TWAPI_KEY_P;
+        case Key::Q: return TWAPI_KEY_Q;
+        case Key::R: return TWAPI_KEY_R;
+        case Key::S: return TWAPI_KEY_S;
+        case Key::T: return TWAPI_KEY_T;
+        case Key::U: return TWAPI_KEY_U;
+        case Key::V: return TWAPI_KEY_V;
+        case Key::W: return TWAPI_KEY_W;
+        case Key::X: return TWAPI_KEY_X;
+        case Key::Y: return TWAPI_KEY_Y;
+        case Key::Z: return TWAPI_KEY_Z;
+
+        case Key::Escape: return TWAPI_KEY_ESCAPE;
+        case Key::Enter: return TWAPI_KEY_ENTER;
+        case Key::Tab: return TWAPI_KEY_TAB;
+        case Key::Backspace: return TWAPI_KEY_BACKSPACE;
+
+        case Key::Right: return TWAPI_KEY_RIGHT;
+        case Key::Left: return TWAPI_KEY_LEFT;
+        case Key::Down: return TWAPI_KEY_DOWN;
+        case Key::Up: return TWAPI_KEY_UP;
+
+        case Key::Shift: return TWAPI_KEY_SHIFT;
+        case Key::Control: return TWAPI_KEY_CONTROL;
+        case Key::Alt: return TWAPI_KEY_ALT;
+
+        case Key::F1: return TWAPI_KEY_F1;
+        case Key::F2: return TWAPI_KEY_F2;
+        case Key::F3: return TWAPI_KEY_F3;
+        case Key::F4: return TWAPI_KEY_F4;
+        case Key::F5: return TWAPI_KEY_F5;
+        case Key::F6: return TWAPI_KEY_F6;
+        case Key::F7: return TWAPI_KEY_F7;
+        case Key::F8: return TWAPI_KEY_F8;
+        case Key::F9: return TWAPI_KEY_F9;
+        case Key::F10: return TWAPI_KEY_F10;
+        case Key::F11: return TWAPI_KEY_F11;
+        case Key::F12: return TWAPI_KEY_F12;
+
+        default: return TWAPI_KEY_UNKNOWN;
+    }
+}
+
+
 bool IsKeyDown(Key key)
 {
-#if defined(__MINGW64__)
-
     if (!g_Window)
         return false;
 
-    return glfwGetKey(
-        g_Window,
-        static_cast<int>(key)
-    ) == GLFW_PRESS;
+    TWAPI_Key nativeKey = ToNativeKey(key);
 
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
+    bool result =
+        TWAPI_IsKeyDown(g_Window, nativeKey) != 0;
 
-    return glfw2GetKey(
-        static_cast<int>(key)
-    ) == GLFW2_PRESS;
+    // if (key == Key::D)
+    // {
+    //     std::cout << "Native key: "
+    //               << static_cast<int>(nativeKey)
+    //               << " | State: "
+    //               << result << std::endl;
+    // }
 
-#endif
+    return result;
 }
 
 
 bool IsKeyPressed(Key key)
 {
-#if defined(__MINGW64__)
-
     if (!g_Window)
         return false;
 
-    static bool previous[
-        GLFW_KEY_LAST + 1
-    ]{};
+    TWAPI_Key nativeKey = ToNativeKey(key);
 
-    int k = static_cast<int>(key);
-
-    if (k < 0 || k > GLFW_KEY_LAST)
+    if (nativeKey == TWAPI_KEY_UNKNOWN)
         return false;
 
-    bool current =
-        glfwGetKey(g_Window, k) == GLFW_PRESS;
-
-    bool pressed =
-        current && !previous[k];
-
-    previous[k] = current;
-
-    return pressed;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    static bool previous[512]{};
-
-    int k = static_cast<int>(key);
-
-    if (k < 0 || k >= 512)
-        return false;
-
-    bool current =
-        glfw2GetKey(k) == GLFW2_PRESS;
-
-    bool pressed =
-        current && !previous[k];
-
-    previous[k] = current;
-
-    return pressed;
-
-#endif
+    return TWAPI_IsKeyPressed(g_Window, nativeKey) != 0;
 }
 
 
 bool IsKeyReleased(Key key)
 {
-#if defined(__MINGW64__)
-
-    if (!g_Window)
-        return false;
-
-    static bool previous[
-        GLFW_KEY_LAST + 1
-    ]{};
-
-    int k = static_cast<int>(key);
-
-    if (k < 0 || k > GLFW_KEY_LAST)
-        return false;
-
-    bool current =
-        glfwGetKey(g_Window, k) == GLFW_PRESS;
-
-    bool released =
-        !current && previous[k];
-
-    previous[k] = current;
-
-    return released;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    static bool previous[512]{};
-
-    int k = static_cast<int>(key);
-
-    if (k < 0 || k >= 512)
-        return false;
-
-    bool current =
-        glfw2GetKey(k) == GLFW2_PRESS;
-
-    bool released =
-        !current && previous[k];
-
-    previous[k] = current;
-
-    return released;
-
-#endif
+    return g_Window &&
+        TWAPI_IsKeyReleased(g_Window, ToNativeKey(key)) != 0;
 }
 
 
@@ -680,218 +177,68 @@ bool IsKeyReleased(Key key)
 // Mouse
 // ============================================================
 
+static TWAPI_MouseButton ToNativeMouseButton(MouseButton button)
+{
+    switch (button)
+    {
+        case MouseButton::Left: return TWAPI_MOUSE_LEFT;
+        case MouseButton::Right: return TWAPI_MOUSE_RIGHT;
+        case MouseButton::Middle: return TWAPI_MOUSE_MIDDLE;
+        default: return TWAPI_MOUSE_LEFT;
+    }
+}
+
+
 bool IsMouseButtonDown(MouseButton button)
 {
-#if defined(__MINGW64__)
-
-    if (!g_Window)
-        return false;
-
-    return glfwGetMouseButton(
-        g_Window,
-        static_cast<int>(button)
-    ) == GLFW_PRESS;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    return glfw2GetMouseButton(
-        static_cast<int>(button)
-    ) == GLFW2_PRESS;
-
-#endif
+    return g_Window &&
+        TWAPI_IsMouseDown(
+            g_Window,
+            ToNativeMouseButton(button)
+        ) != 0;
 }
 
 
 bool IsMouseButtonPressed(MouseButton button)
 {
-#if defined(__MINGW64__)
-
-    static bool previous[
-        GLFW_MOUSE_BUTTON_LAST + 1
-    ]{};
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 || b > GLFW_MOUSE_BUTTON_LAST)
-        return false;
-
-    bool current = IsMouseButtonDown(button);
-
-    bool pressed =
-        current && !previous[b];
-
-    previous[b] = current;
-
-    return pressed;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    static bool previous[16]{};
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 || b >= 16)
-        return false;
-
-    bool current = IsMouseButtonDown(button);
-
-    bool pressed =
-        current && !previous[b];
-
-    previous[b] = current;
-
-    return pressed;
-
-#endif
+    return g_Window &&
+        TWAPI_IsMousePressed(
+            g_Window,
+            ToNativeMouseButton(button)
+        ) != 0;
 }
 
 
 bool IsMouseButtonReleased(MouseButton button)
 {
-#if defined(__MINGW64__)
-
-    static bool previous[
-        GLFW_MOUSE_BUTTON_LAST + 1
-    ]{};
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 || b > GLFW_MOUSE_BUTTON_LAST)
-        return false;
-
-    bool current = IsMouseButtonDown(button);
-
-    bool released =
-        !current && previous[b];
-
-    previous[b] = current;
-
-    return released;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    static bool previous[16]{};
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 || b >= 16)
-        return false;
-
-    bool current = IsMouseButtonDown(button);
-
-    bool released =
-        !current && previous[b];
-
-    previous[b] = current;
-
-    return released;
-
-#endif
+    return g_Window &&
+        TWAPI_IsMouseReleased(
+            g_Window,
+            ToNativeMouseButton(button)
+        ) != 0;
 }
 
 
 double GetMouseX()
 {
-#if defined(__MINGW64__)
-
-    if (!g_Window)
-        return 0.0;
-
-    double x = 0.0;
-    double y = 0.0;
-
-    glfwGetCursorPos(
-        g_Window,
-        &x,
-        &y
-    );
-
-    return x;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    int x = 0;
-    int y = 0;
-
-    glfw2GetMousePos(
-        &x,
-        &y
-    );
-
-    return static_cast<double>(x);
-
-#endif
+    return g_Window
+        ? static_cast<double>(TWAPI_GetMouseX(g_Window))
+        : 0.0;
 }
 
 
 double GetMouseY()
 {
-#if defined(__MINGW64__)
-
-    if (!g_Window)
-        return 0.0;
-
-    double x = 0.0;
-    double y = 0.0;
-
-    glfwGetCursorPos(
-        g_Window,
-        &x,
-        &y
-    );
-
-    return y;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    int x = 0;
-    int y = 0;
-
-    glfw2GetMousePos(
-        &x,
-        &y
-    );
-
-    return static_cast<double>(y);
-
-#endif
+    return g_Window
+        ? static_cast<double>(TWAPI_GetMouseY(g_Window))
+        : 0.0;
 }
 
 
-void GetMousePosition(
-    double& x,
-    double& y
-)
+void GetMousePosition(double& x, double& y)
 {
-#if defined(__MINGW64__)
-
-    if (!g_Window)
-    {
-        x = 0.0;
-        y = 0.0;
-        return;
-    }
-
-    glfwGetCursorPos(
-        g_Window,
-        &x,
-        &y
-    );
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    int ix = 0;
-    int iy = 0;
-
-    glfw2GetMousePos(
-        &ix,
-        &iy
-    );
-
-    x = static_cast<double>(ix);
-    y = static_cast<double>(iy);
-
-#endif
+    x = GetMouseX();
+    y = GetMouseY();
 }
 
 
@@ -901,202 +248,47 @@ void GetMousePosition(
 
 bool IsGamepadConnected(int gamepad)
 {
-#if defined(__MINGW64__)
-
-    if (gamepad < 0 ||
-        gamepad > GLFW_JOYSTICK_LAST)
-        return false;
-
-    return glfwJoystickPresent(gamepad) &&
-           glfwJoystickIsGamepad(gamepad);
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
-    // GLFW2 does not provide GLFW3's gamepad API.
     (void)gamepad;
     return false;
-
-#endif
 }
 
 
-bool IsGamepadDown(
-    GamepadButton button,
-    int gamepad
-)
+bool IsGamepadDown(GamepadButton button, int gamepad)
 {
-#if defined(__MINGW64__)
-
-    if (gamepad < 0 ||
-        gamepad > GLFW_JOYSTICK_LAST)
-        return false;
-
-    if (!g_GamepadValid[gamepad])
-        return false;
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 ||
-        b > GLFW_GAMEPAD_BUTTON_LAST)
-        return false;
-
-    return g_CurrentGamepadState[
-        gamepad
-    ].buttons[b] == GLFW_PRESS;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
     (void)button;
     (void)gamepad;
-
     return false;
-
-#endif
 }
 
 
-bool IsGamepadPressed(
-    GamepadButton button,
-    int gamepad
-)
+bool IsGamepadPressed(GamepadButton button, int gamepad)
 {
-#if defined(__MINGW64__)
-
-    if (gamepad < 0 ||
-        gamepad > GLFW_JOYSTICK_LAST)
-        return false;
-
-    if (!g_GamepadValid[gamepad])
-        return false;
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 ||
-        b > GLFW_GAMEPAD_BUTTON_LAST)
-        return false;
-
-    bool current =
-        g_CurrentGamepadState[
-            gamepad
-        ].buttons[b] == GLFW_PRESS;
-
-    bool previous =
-        g_PreviousGamepadValid[gamepad] &&
-        g_PreviousGamepadState[
-            gamepad
-        ].buttons[b] == GLFW_PRESS;
-
-    return current && !previous;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
     (void)button;
     (void)gamepad;
-
     return false;
-
-#endif
 }
 
 
-bool IsGamepadReleased(
-    GamepadButton button,
-    int gamepad
-)
+bool IsGamepadReleased(GamepadButton button, int gamepad)
 {
-#if defined(__MINGW64__)
-
-    if (gamepad < 0 ||
-        gamepad > GLFW_JOYSTICK_LAST)
-        return false;
-
-    int b = static_cast<int>(button);
-
-    if (b < 0 ||
-        b > GLFW_GAMEPAD_BUTTON_LAST)
-        return false;
-
-    bool current =
-        g_GamepadValid[gamepad] &&
-        g_CurrentGamepadState[
-            gamepad
-        ].buttons[b] == GLFW_PRESS;
-
-    bool previous =
-        g_PreviousGamepadValid[gamepad] &&
-        g_PreviousGamepadState[
-            gamepad
-        ].buttons[b] == GLFW_PRESS;
-
-    return !current && previous;
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
     (void)button;
     (void)gamepad;
-
     return false;
-
-#endif
 }
 
 
-float GetGamepadAxis(
-    GamepadAxis axis,
-    int gamepad
-)
+float GetGamepadAxis(GamepadAxis axis, int gamepad)
 {
-#if defined(__MINGW64__)
-
-    if (gamepad < 0 ||
-        gamepad > GLFW_JOYSTICK_LAST)
-        return 0.0f;
-
-    if (!g_GamepadValid[gamepad])
-        return 0.0f;
-
-    int a = static_cast<int>(axis);
-
-    if (a < 0 ||
-        a > GLFW_GAMEPAD_AXIS_LAST)
-        return 0.0f;
-
-    return g_CurrentGamepadState[
-        gamepad
-    ].axes[a];
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
     (void)axis;
     (void)gamepad;
-
     return 0.0f;
-
-#endif
 }
 
 
 const char* GetGamepadName(int gamepad)
 {
-#if defined(__MINGW64__)
-
-    if (gamepad < 0 ||
-        gamepad > GLFW_JOYSTICK_LAST)
-        return nullptr;
-
-    if (!glfwJoystickPresent(gamepad) ||
-        !glfwJoystickIsGamepad(gamepad))
-        return nullptr;
-
-    return glfwGetGamepadName(gamepad);
-
-#elif defined(__MINGW32__) && !defined(__MINGW64__)
-
     (void)gamepad;
-
-    return nullptr;
-
-#endif
+    return NULL;
 }
 
 } // namespace Input

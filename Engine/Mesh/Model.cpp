@@ -1,7 +1,5 @@
 #include "Model.h"
 
-#include <glad/glad46.h>
-
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -199,14 +197,19 @@ namespace TWE
         std::vector<glm::mat4> instanceMatrix
     )
         : instancing(instancing),
-          instanceMatrix(std::move(instanceMatrix))
+        instanceMatrix(std::move(instanceMatrix))
     {
-        if (file == nullptr)
+        std::cout << "[Model Constructor] Entered." << std::endl;
+
+        if (file == NULL)
         {
             throw std::invalid_argument(
                 "TimWorks Model: File path is null."
             );
         }
+
+        std::cout << "[Model Constructor] Opening: "
+                << file << std::endl;
 
         std::ifstream input(file, std::ios::binary);
 
@@ -218,14 +221,26 @@ namespace TWE
             );
         }
 
+        std::cout << "[Model Constructor] File opened." << std::endl;
+
         const std::string jsonText(
             (std::istreambuf_iterator<char>(input)),
             std::istreambuf_iterator<char>()
         );
 
+        std::cout << "[Model Constructor] Read "
+                << jsonText.size()
+                << " bytes." << std::endl;
+
         sourceKey = std::string("file:") + file;
 
+        std::cout << "[Model Constructor] Calling loadFromJSONText..."
+                << std::endl;
+
         loadFromJSONText(jsonText);
+
+        std::cout << "[Model Constructor] JSON loaded successfully."
+                << std::endl;
     }
 
     Model::Model(
@@ -306,6 +321,8 @@ namespace TWE
         const std::string& jsonText
     )
     {
+        std::cout << "[Model JSON] Parsing JSON..." << std::endl;
+
         try
         {
             JSON = json::parse(jsonText);
@@ -318,7 +335,16 @@ namespace TWE
             );
         }
 
+        std::cout << "[Model JSON] JSON parsed successfully."
+                << std::endl;
+
+        std::cout << "[Model JSON] Checking version..."
+                << std::endl;
+
         const float version = JSON.value("version", 0.0f);
+
+        std::cout << "[Model JSON] Version: "
+                << version << std::endl;
 
         if (version < 0.1f || version > 0.2f)
         {
@@ -326,6 +352,9 @@ namespace TWE
                 "TimWorks Model: Unsupported .tw_mdl version."
             );
         }
+
+        std::cout << "[Model JSON] Checking idleFrame..."
+                << std::endl;
 
         if (!JSON.contains("idleFrame") ||
             !JSON["idleFrame"].is_object())
@@ -335,9 +364,29 @@ namespace TWE
             );
         }
 
+        std::cout << "[Model JSON] Loading mesh..."
+                << std::endl;
+
         loadMesh();
+
+        std::cout << "[Model JSON] Mesh loaded."
+                << std::endl;
+
+        std::cout << "[Model JSON] Loading skeleton..."
+                << std::endl;
+
         loadSkeleton();
+
+        std::cout << "[Model JSON] Skeleton loaded."
+                << std::endl;
+
+        std::cout << "[Model JSON] Loading animations..."
+                << std::endl;
+
         loadAnimations();
+
+        std::cout << "[Model JSON] Animations loaded."
+                << std::endl;
     }
 
     // ============================================================
@@ -346,26 +395,12 @@ namespace TWE
 
     Model::~Model()
     {
-        // Texture objects may be copied into several surface meshes.
-        // Delete each OpenGL texture ID only once per model.
-        std::unordered_set<unsigned int> deletedTextures;
-
-        for (Mesh& mesh : meshes)
-        {
-            for (Material& material : mesh.materials)
-            {
-                for (Texture& texture : material.textures)
-                {
-                    if (texture.ID != 0 &&
-                        deletedTextures.insert(texture.ID).second)
-                    {
-                        texture.Delete();
-                    }
-
-                    texture.ID = 0;
-                }
-            }
-        }
+        // Materials contain Texture pointers.
+        // Texture ownership should be managed by the object
+        // that created them, not by this Model destructor.
+        //
+        // Do not delete textures here unless Model explicitly
+        // owns them through a separate ownership mechanism.
     }
 
     // ============================================================
@@ -405,7 +440,11 @@ namespace TWE
 
     void Model::loadMesh()
     {
+        std::cout << "[loadMesh] Entered." << std::endl;
+
         const json& idle = JSON["idleFrame"];
+
+        std::cout << "[loadMesh] Got idleFrame." << std::endl;
 
         if (!idle.contains("vertices") ||
             !idle["vertices"].is_array())
@@ -427,6 +466,8 @@ namespace TWE
         // Vertices
         // --------------------------------------------------------
 
+        std::cout << "[loadMesh] Reading vertices..." << std::endl;
+
         std::vector<Vertex> vertices;
         const json& jsonVertices = idle["vertices"];
 
@@ -434,6 +475,9 @@ namespace TWE
 
         for (const json& source : jsonVertices)
         {
+            std::cout << "[loadMesh] Processing vertex "
+                    << vertices.size() << std::endl;
+
             Vertex vertex{};
 
             if (!source.contains("position") ||
@@ -464,9 +508,14 @@ namespace TWE
             vertices.push_back(vertex);
         }
 
+        std::cout << "[loadMesh] All vertices loaded: "
+                << vertices.size() << std::endl;
+
         // --------------------------------------------------------
         // Indices
         // --------------------------------------------------------
+
+        std::cout << "[loadMesh] Reading indices..." << std::endl;
 
         std::vector<unsigned int> indices;
         const json& jsonIndices = idle["indices"];
@@ -490,9 +539,14 @@ namespace TWE
             );
         }
 
+        std::cout << "[loadMesh] Indices loaded: "
+                << indices.size() << std::endl;
+
         // --------------------------------------------------------
         // Materials and embedded PNG textures
         // --------------------------------------------------------
+
+        std::cout << "[loadMesh] Loading materials..." << std::endl;
 
         std::vector<Material> materials;
 
@@ -503,8 +557,13 @@ namespace TWE
 
             materials.reserve(jsonMaterials.size());
 
+            std::size_t materialNumber = 0;
+
             for (const json& sourceMaterial : jsonMaterials)
             {
+                std::cout << "[loadMesh] Processing material "
+                        << materialNumber << std::endl;
+
                 Material material;
 
                 if (sourceMaterial.contains("texture") &&
@@ -521,6 +580,15 @@ namespace TWE
                     const std::string encoded =
                         texture.value("data", std::string());
 
+                    std::cout << "[loadMesh] Texture embedded: "
+                            << embedded << std::endl;
+
+                    std::cout << "[loadMesh] Texture MIME: "
+                            << mime << std::endl;
+
+                    std::cout << "[loadMesh] Encoded texture size: "
+                            << encoded.size() << std::endl;
+
                     if (embedded && !encoded.empty())
                     {
                         if (mime != "image/png")
@@ -531,8 +599,14 @@ namespace TWE
                             );
                         }
 
+                        std::cout << "[loadMesh] Decoding base64 texture..."
+                                << std::endl;
+
                         const std::vector<unsigned char> bytes =
                             DecodeBase64(encoded);
+
+                        std::cout << "[loadMesh] Decoded texture bytes: "
+                                << bytes.size() << std::endl;
 
                         if (bytes.empty())
                         {
@@ -551,68 +625,102 @@ namespace TWE
                             );
                         }
 
-                        Texture loadedTexture(
+                        std::cout << "[loadMesh] Creating Texture object..."
+                                << std::endl;
+
+                        auto loadedTexture = std::make_shared<Texture>(
                             bytes.data(),
                             static_cast<int>(bytes.size()),
                             "diffuse",
-                            GL_TEXTURE0
+                            0
                         );
 
-                        if (loadedTexture.ID == 0)
+                        std::cout << "[loadMesh] Texture object created."
+                                << std::endl;
+
+                        if (!loadedTexture->IsLoaded())
                         {
                             throw std::runtime_error(
-                                "TimWorks Model: OpenGL texture creation failed."
+                                "TimWorks Model: Texture loading failed."
                             );
                         }
 
-                        material.textures.push_back(
-                            std::move(loadedTexture)
-                        );
+                        std::cout << "[loadMesh] Texture loaded successfully."
+                                << std::endl;
+
+                        material.AddTexture(loadedTexture);
                     }
                 }
 
-                materials.push_back(
-                    std::move(material)
-                );
+                materials.push_back(std::move(material));
+
+                std::cout << "[loadMesh] Material "
+                        << materialNumber << " finished."
+                        << std::endl;
+
+                ++materialNumber;
             }
         }
 
+        std::cout << "[loadMesh] Materials loaded: "
+                << materials.size() << std::endl;
+
         // --------------------------------------------------------
         // Surfaces
-        //
-        // Mesh::Draw draws the entire index buffer, so create a
-        // separate mesh for each surface/material combination.
         // --------------------------------------------------------
+
+        std::cout << "[loadMesh] Loading surfaces..." << std::endl;
 
         if (!idle.contains("surfaces") ||
             !idle["surfaces"].is_array() ||
             idle["surfaces"].empty())
         {
+            std::cout << "[loadMesh] No surfaces. Creating one mesh..."
+                    << std::endl;
+
             std::vector<Material> meshMaterials;
 
             if (!materials.empty())
                 meshMaterials.push_back(materials[0]);
+
+            std::cout << "[loadMesh] Constructing Mesh..."
+                    << std::endl;
 
             meshes.emplace_back(
                 vertices,
                 indices,
                 std::move(meshMaterials),
                 instancing,
-                instanceMatrix
+                instanceMatrix,
+                MeshRendererVersion::OpenGL10
             );
+
+            std::cout << "[loadMesh] Mesh constructed successfully."
+                    << std::endl;
 
             return;
         }
 
         const json& surfaces = idle["surfaces"];
 
+        std::size_t surfaceNumber = 0;
+
         for (const json& surface : surfaces)
         {
+            std::cout << "[loadMesh] Processing surface "
+                    << surfaceNumber << std::endl;
+
             const std::size_t first =
                 surface.value("firstIndex", std::size_t(0));
 
             const std::size_t count =
                 surface.value("indexCount", std::size_t(0));
+
+            std::cout << "[loadMesh] firstIndex: "
+                    << first << std::endl;
+
+            std::cout << "[loadMesh] indexCount: "
+                    << count << std::endl;
 
             if (first > indices.size() ||
                 count > indices.size() - first)
@@ -623,7 +731,13 @@ namespace TWE
             }
 
             if (count == 0)
+            {
+                std::cout << "[loadMesh] Skipping empty surface."
+                        << std::endl;
+
+                ++surfaceNumber;
                 continue;
+            }
 
             std::vector<unsigned int> surfaceIndices(
                 indices.begin() + first,
@@ -632,6 +746,9 @@ namespace TWE
 
             const int materialIndex =
                 surface.value("material", -1);
+
+            std::cout << "[loadMesh] Material index: "
+                    << materialIndex << std::endl;
 
             std::vector<Material> surfaceMaterials;
 
@@ -644,6 +761,9 @@ namespace TWE
                 );
             }
 
+            std::cout << "[loadMesh] Constructing Mesh for surface "
+                    << surfaceNumber << "..." << std::endl;
+
             meshes.emplace_back(
                 vertices,
                 std::move(surfaceIndices),
@@ -651,7 +771,16 @@ namespace TWE
                 instancing,
                 instanceMatrix
             );
+
+            std::cout << "[loadMesh] Surface "
+                    << surfaceNumber
+                    << " mesh constructed." << std::endl;
+
+            ++surfaceNumber;
         }
+
+        std::cout << "[loadMesh] Finished successfully. Total meshes: "
+                << meshes.size() << std::endl;
     }
 
     // ============================================================
@@ -922,22 +1051,52 @@ namespace TWE
         const std::string& path
     )
     {
+        std::cout << "[Model] Pre_CacheModel called: "
+                << path << std::endl;
+
         const std::string key = std::string("file:") + path;
 
         for (std::size_t i = 0; i < modelCacheKeys.size(); ++i)
         {
             if (modelCacheKeys[i] == key)
+            {
+                std::cout << "[Model] Cache hit! Handle: "
+                        << i << std::endl;
+
                 return static_cast<ModelHandle>(i);
+            }
         }
 
-        Model* model = new Model(path.c_str());
+        std::cout << "[Model] Creating Model object..." << std::endl;
+
+        Model* model = NULL;
+
+        try
+        {
+            model = new Model(path.c_str());
+        }
+        catch (const std::exception& e)
+        {
+            std::cerr << "[Model] Constructor failed: "
+                    << e.what() << std::endl;
+
+            throw;
+        }
+
+        std::cout << "[Model] Model constructed successfully."
+                << std::endl;
 
         modelCache.push_back(model);
         modelCacheKeys.push_back(key);
 
-        return static_cast<ModelHandle>(
+        ModelHandle handle = static_cast<ModelHandle>(
             modelCache.size() - 1
         );
+
+        std::cout << "[Model] Cached with handle: "
+                << handle << std::endl;
+
+        return handle;
     }
 
     // ============================================================
@@ -1047,7 +1206,7 @@ namespace TWE
 
         Model* cachedModel = modelCache[model];
 
-        if (cachedModel == nullptr)
+        if (cachedModel == NULL)
             return;
 
         cachedModel->Draw(camera, transform);

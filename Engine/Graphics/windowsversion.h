@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../Export.h"
+
 namespace TWE
 {
     enum class WindowsVersion
@@ -22,5 +24,5 @@ namespace TWE
         Windows11
     };
 
-    WindowsVersion GetWindowsVersion();
+    TWE_API WindowsVersion GetWindowsVersion();
 };

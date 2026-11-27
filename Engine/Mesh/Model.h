@@ -11,12 +11,15 @@
 #include <json/json.hpp>
 
 #include "Mesh.h"
+#include "../Textures/Material.h"
+
+#include "../Export.h"
 
 using json = nlohmann::json;
 
 namespace TWE
 {
-    using ModelHandle = uint32_t;
+    using  ModelHandle = uint32_t;
 
     enum class ModelDataEncoding
     {
@@ -62,7 +65,7 @@ namespace TWE
         std::vector<AnimationKey> keys;
     };
 
-    class Model
+    class TWE_API Model
     {
     public:
         // Load from a .tw_mdl file.

@@ -2,10 +2,12 @@
 
 #include "VBO.h"
 
+#include "../Export.h"
+
 namespace TWE
 {
 
-class VAO
+class TWE_API VAO
 {
 public:
 

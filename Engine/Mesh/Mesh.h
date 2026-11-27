@@ -1,83 +1,59 @@
-/*// #pragma once
 
-// #include <string>
+#ifndef TWE_MESH_H
+#define TWE_MESH_H
 
-// #include "Rendering/VAO.h"
-// #include "Rendering/EBO.h"
-
-// #include "Camera/Camera.h"
-
-// #include "Textures/Texture.h"
-
-// class Mesh
-// {
-//     public:
-//         std::vector <Vertex> vertices;
-//         std::vector <unsigned int> indices;
-//         std::vector <Texture> textures;
-
-//         VAO VAO;
-
-//         unsigned int instancing;
-
-//         Mesh(
-//             std::vector <Vertex>& vertices, 
-//             std::vector <unsigned int>& indices, 
-//             std::vector <Texture>& textures,
-//             unsigned int instancing = 1,
-//             std::vector <glm::mat4> instanceMatrix = {}
-//         );
-
-//         void Draw(
-//             Shader& shader,
-//             Camera& camera,
-//             glm::mat4 matrix = glm::mat4(1.0f),
-//             glm::vec3 translation = glm::vec3(0.0f, 0.0f, 0.0f),
-//             glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f),
-//             glm::vec3 scale = glm::vec3(1.0f, 1.0f, 1.0f)
-//         );
-// };*/
-
-#pragma once
-
+#include <memory>
 #include <vector>
-#include <string>
-#include <utility>
 
-#include "Rendering/VAO.h"
-#include "Rendering/EBO.h"
+#include "MeshBackend.h"
 
-#include "Camera/Camera.h"
-#include "Textures/Texture.h"
+#include "../Export.h"
 
 namespace TWE
 {
-    class Mesh
+    class TWE_API Mesh
     {
-        public:
+    public:
+        Mesh(
+            std::vector<Vertex> vertices,
+            std::vector<unsigned int> indices,
+            std::vector<Material> materials,
+            unsigned int instancing = 1,
+            std::vector<glm::mat4> instanceMatrix = {},
+            MeshRendererVersion version = MeshRendererVersion::OpenGL10
+        );
 
-            std::vector<Vertex> vertices;
-            std::vector<unsigned int> indices;
-            std::vector<Material> materials;
+        ~Mesh();
 
-            VAO VAO;
+        Mesh(Mesh&&) noexcept;
+        Mesh& operator=(Mesh&&) noexcept;
 
-            unsigned int instancing;
+        Mesh(const Mesh&) = delete;
+        Mesh& operator=(const Mesh&) = delete;
 
-            Mesh(
-                std::vector<Vertex> vertices,
-                std::vector<unsigned int> indices,
-                std::vector<Material> materials,
-                unsigned int instancing = 1,
-                std::vector<glm::mat4> instanceMatrix = {}
-            );
+        std::vector<Vertex> GetVertices() const;
 
-            void Draw(
-                Camera& camera,
-                glm::mat4 matrix = glm::mat4(1.0f),
-                glm::vec3 translation = glm::vec3(0.0f),
-                glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f),
-                glm::vec3 scale = glm::vec3(1.0f)
-            );
+        std::vector<unsigned int> GetIndices() const;
+
+        std::vector<Material> GetMaterials() const;
+
+        void DrawMesh(
+            glm::vec3 position = glm::vec3(0.0f),
+            glm::vec3 rotation = glm::vec3(0.0f),
+            glm::vec3 scale = glm::vec3(1.0f)
+        );
+
+        void Draw(
+            Camera& camera,
+            glm::mat4 matrix = glm::mat4(1.0f),
+            glm::vec3 translation = glm::vec3(0.0f),
+            glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f),
+            glm::vec3 scale = glm::vec3(1.0f)
+        );
+
+    private:
+        std::unique_ptr<MeshBackend> backend;
     };
-};
+}
+
+#endif

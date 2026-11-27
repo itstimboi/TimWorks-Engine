@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../Export.h"
+
 namespace TWE
 {
 
@@ -9,22 +11,24 @@ namespace TWE
 
     struct GraphicsWindow;
 
+    TWE_API const char* GetTWEVersion();
+
+    TWE_API bool GetTWEVersion(int &major, int &minor, int &patch);
 
     // ============================================================
     // Renderer Types
     // ============================================================
 
-    enum class Renderer
+    enum Renderer
     {
         GL,
         DX,
         VK,
         Software,
-        None
+        R_None
     };
 
-
-    enum class GLRenderer
+    enum GLRenderer
     {
         gl46,
         gl45,
@@ -49,11 +53,11 @@ namespace TWE
         gl11,
         gl10,
 
-        None
+        GL_None
     };
 
 
-    enum class DXRenderer
+    enum DXRenderer
     {
         dx120,
 
@@ -87,26 +91,36 @@ namespace TWE
 
         dx10,
 
-        None
+        DX_None
     };
 
 
-    enum class VKRenderer
+    enum VKRenderer
     {
         vk14,
         vk13,
+        vk12,
+        vk11,
+        vk10,
 
-        None
+        VK_None
     };
 
 
     struct GraphicsRenderer
     {
-        Renderer API = Renderer::None;
+        Renderer API;
+        GLRenderer GL;
+        DXRenderer DX;
+        VKRenderer VK;
 
-        GLRenderer GL = GLRenderer::None;
-        DXRenderer DX = DXRenderer::None;
-        VKRenderer VK = VKRenderer::None;
+        GraphicsRenderer()
+            : API(R_None),
+            GL(GL_None),
+            DX(DX_None),
+            VK(VK_None)
+        {
+        }
     };
 
 
@@ -114,33 +128,37 @@ namespace TWE
     // Detection
     // ============================================================
 
-    GLRenderer bestGLVersion();
+    TWE_API GLRenderer bestGLVersion();
 
-    GraphicsRenderer DetectBestRenderer();
+    TWE_API GraphicsRenderer DetectBestRenderer();
 
     // ============================================================
     // Window Creation
     // ============================================================
 
-    GraphicsWindow* CreateGraphicsWindow(
+    TWE_API GraphicsWindow* CreateGraphicsWindow(
         int width,
         int height,
         const char* title
     );
 
-    GraphicsWindow* CreateGraphicsWindow(
+    TWE_API GraphicsWindow* CreateGraphicsWindow(
         int width,
         int height,
         const char* title,
         GraphicsRenderer renderer
     );
 
+    TWE_API bool Clear();
+
+    TWE_API void* GraphicsGetTWAPIWindowHandle(GraphicsWindow* window);
+
 
     // ============================================================
     // Window Destruction
     // ============================================================
 
-    void DestroyGraphicsWindow(
+    TWE_API void DestroyGraphicsWindow(
         GraphicsWindow* window
     );
 
@@ -149,7 +167,7 @@ namespace TWE
     // Renderer Switching
     // ============================================================
 
-    bool SwitchRenderer(
+    TWE_API bool SwitchRenderer(
         GraphicsWindow* window,
         GraphicsRenderer renderer
     );
@@ -159,7 +177,7 @@ namespace TWE
     // Current Window
     // ============================================================
 
-    void GraphicsMakeCurrent(
+    TWE_API void GraphicsMakeCurrent(
         GraphicsWindow* window
     );
 
@@ -168,11 +186,11 @@ namespace TWE
     // Window Information
     // ============================================================
 
-    int GraphicsGetWidth(
+    TWE_API int GraphicsGetWidth(
         GraphicsWindow* window
     );
 
-    int GraphicsGetHeight(
+    TWE_API int GraphicsGetHeight(
         GraphicsWindow* window
     );
 
@@ -181,58 +199,60 @@ namespace TWE
     // Renderer Information
     // ============================================================
 
-    GraphicsRenderer GetGraphicsRenderer();
+    TWE_API GraphicsRenderer GetGraphicsRenderer();
 
-    Renderer GetRenderer();
+    TWE_API Renderer GetRenderer();
 
-    GLRenderer GetGLRenderer();
+    TWE_API GLRenderer GetGLRenderer();
 
-    DXRenderer GetDXRenderer();
+    TWE_API DXRenderer GetDXRenderer();
 
-    VKRenderer GetVKRenderer();
+    TWE_API VKRenderer GetVKRenderer();
 
 
     // ============================================================
     // Renderer Names
     // ============================================================
 
-    const char* RendererName(
+    TWE_API const char* RendererName(
         Renderer renderer
     );
 
-    const char* GLRendererName(
+    TWE_API const char* GLRendererName(
         GLRenderer renderer
     );
 
-    const char* DXRendererName(
+    TWE_API const char* DXRendererName(
         DXRenderer renderer
     );
 
-    const char* VKRendererName(
+    TWE_API const char* VKRendererName(
         VKRenderer renderer
     );
+
+    TWE_API bool InitializeGraphics();
 
 
     // ============================================================
     // Window Operations
     // ============================================================
 
-    void GraphicsSwapBuffers(
+    TWE_API void GraphicsSwapBuffers(
         GraphicsWindow* window
     );
 
-    bool GraphicsWindowShouldClose(
+    TWE_API bool GraphicsWindowShouldClose(
         GraphicsWindow* window
     );
 
-    void GraphicsPollEvents();
+    TWE_API void GraphicsPollEvents();
 
 
     // ============================================================
     // Legacy OpenGL
     // ============================================================
 
-    bool IsUsingLegacyOpenGL(
+    TWE_API bool IsUsingLegacyOpenGL(
         GraphicsWindow* window
     );
 
@@ -241,6 +261,6 @@ namespace TWE
     // Shutdown
     // ============================================================
 
-    void DeInitGraphics();
+    TWE_API void DeInitGraphics();
 
 }

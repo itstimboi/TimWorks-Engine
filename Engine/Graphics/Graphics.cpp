@@ -1,10 +1,13 @@
 #include "Graphics.h"
-#include "glfwstuff.h"
+#include "twstuff.h"
 
 #include <iostream>
 #include <string>
 #include <vector>
 
+#define TWE_VERSION_MAJOR 0
+#define TWE_VERSION_MINOR 0
+#define TWE_VERSION_PATCH 1
 
 namespace TWE
 {
@@ -15,7 +18,7 @@ namespace TWE
 
     static std::vector<GraphicsWindow*> graphicsWindows;
 
-    static GraphicsWindow* currentWindow = nullptr;
+    static GraphicsWindow* currentWindow = NULL;
 
     static bool graphicsInitialized = false;
 
@@ -26,7 +29,10 @@ namespace TWE
 
     struct GraphicsWindow
     {
-        void* backendWindow = nullptr;
+        TWAPI_Window* backendWindow = NULL;
+
+        // void* nativeDeviceContext = NULL;
+        // void* nativeContext = NULL;
 
         int width = 0;
         int height = 0;
@@ -37,6 +43,20 @@ namespace TWE
         
         bool legacyOpenGL = false;
     };
+
+    const char* GetTWEVersion()
+    {
+        return "0.0.1-x64";
+    }
+
+    bool GetTWEVersion(int &major, int &minor, int &patch)
+    {
+        major = TWE_VERSION_MAJOR;
+        minor = TWE_VERSION_MINOR;
+        patch = TWE_VERSION_PATCH;
+
+        return true;
+    }
 
 
     // ============================================================
@@ -61,7 +81,7 @@ namespace TWE
             case Renderer::Software:
                 return "Software";
 
-            case Renderer::None:
+            case Renderer::R_None:
                 return "None";
         }
 
@@ -98,7 +118,7 @@ namespace TWE
             case GLRenderer::gl11: return "OpenGL 1.1";
             case GLRenderer::gl10: return "OpenGL 1.0";
 
-            case GLRenderer::None:
+            case GLRenderer::GL_None:
                 return "None";
         }
 
@@ -142,7 +162,7 @@ namespace TWE
             case DXRenderer::dx20: return "DirectX 2.0";
             case DXRenderer::dx10: return "DirectX 1.0";
 
-            case DXRenderer::None:
+            case DXRenderer::DX_None:
                 return "None";
         }
 
@@ -156,31 +176,28 @@ namespace TWE
     {
         switch (renderer)
         {
-            case VKRenderer::vk14:
-                return "Vulkan 1.4";
-
-            case VKRenderer::vk13:
-                return "Vulkan 1.3";
-
-            case VKRenderer::None:
-                return "None";
+            case VKRenderer::vk14: return "Vulkan 1.4";
+            case VKRenderer::vk13: return "Vulkan 1.3";
+            case VKRenderer::vk12: return "Vulkan 1.2";
+            case VKRenderer::vk11: return "Vulkan 1.1";
+            case VKRenderer::vk10: return "Vulkan 1.0";
+            case VKRenderer::VK_None: return "None";
         }
 
         return "Unknown";
     }
 
-
     // ============================================================
     // Initialization
     // ============================================================
 
-    static bool InitializeGraphics()
+    bool InitializeGraphics()
     {
         if (graphicsInitialized)
             return true;
 
         graphicsInitialized =
-            InitializeGLFWBackend();
+            InitializeTWBackend();
 
         if (!graphicsInitialized)
         {
@@ -201,7 +218,7 @@ namespace TWE
     GLRenderer bestGLVersion()
     {
         if (!InitializeGraphics())
-            return GLRenderer::None;
+            return GLRenderer::GL_None;
 
         return GetGLRenderer();
     }
@@ -238,7 +255,7 @@ namespace TWE
         GLRenderer gl =
             bestGLVersion();
 
-        if (gl != GLRenderer::None)
+        if (gl != GLRenderer::GL_None)
         {
             renderer.API =
                 Renderer::GL;
@@ -247,10 +264,10 @@ namespace TWE
                 gl;
 
             renderer.DX =
-                DXRenderer::None;
+                DXRenderer::DX_None;
 
             renderer.VK =
-                VKRenderer::None;
+                VKRenderer::VK_None;
 
             return renderer;
         }
@@ -264,13 +281,13 @@ namespace TWE
             Renderer::Software;
 
         renderer.GL =
-            GLRenderer::None;
+            GLRenderer::GL_None;
 
         renderer.DX =
-            DXRenderer::None;
+            DXRenderer::DX_None;
 
         renderer.VK =
-            VKRenderer::None;
+            VKRenderer::VK_None;
 
         return renderer;
     }
@@ -305,10 +322,10 @@ namespace TWE
     )
     {
         if (!InitializeGraphics())
-            return nullptr;
+            return NULL;
 
         if (!title)
-            title = "TimEngine";
+            title = "TimWorks Engine";
 
 
         GraphicsWindow* window =
@@ -337,10 +354,10 @@ namespace TWE
 
         if (renderer.API == Renderer::GL)
         {
-            if (renderer.GL == GLRenderer::None)
+            if (renderer.GL == GLRenderer::GL_None)
             {
                 delete window;
-                return nullptr;
+                return NULL;
             }
 
 
@@ -350,86 +367,34 @@ namespace TWE
 
             int major = 0;
             int minor = 0;
+            OpenGLProfile profile = OpenGLProfile::Default;
 
             switch (renderer.GL)
             {
-                case GLRenderer::gl46:
-                    major = 4; minor = 6;
-                    break;
+                case GLRenderer::gl46: major = 4; minor = 6; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl45: major = 4; minor = 5; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl44: major = 4; minor = 4; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl43: major = 4; minor = 3; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl42: major = 4; minor = 2; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl41: major = 4; minor = 1; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl40: major = 4; minor = 0; profile = OpenGLProfile::Compatability; break;
 
-                case GLRenderer::gl45:
-                    major = 4; minor = 5;
-                    break;
+                case GLRenderer::gl33: major = 3; minor = 3; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl32: major = 3; minor = 2; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl31: major = 3; minor = 1; profile = OpenGLProfile::Compatability; break;
+                case GLRenderer::gl30: major = 3; minor = 0; profile = OpenGLProfile::Compatability; break;
 
-                case GLRenderer::gl44:
-                    major = 4; minor = 4;
-                    break;
+                case GLRenderer::gl21: major = 2; minor = 1; profile = OpenGLProfile::Default; break;
+                case GLRenderer::gl20: major = 2; minor = 0; profile = OpenGLProfile::Default; break;
 
-                case GLRenderer::gl43:
-                    major = 4; minor = 3;
-                    break;
+                case GLRenderer::gl15: major = 1; minor = 5; profile = OpenGLProfile::Default; break;
+                case GLRenderer::gl14: major = 1; minor = 4; profile = OpenGLProfile::Default; break;
+                case GLRenderer::gl13: major = 1; minor = 3; profile = OpenGLProfile::Default; break;
+                case GLRenderer::gl12: major = 1; minor = 2; profile = OpenGLProfile::Default; break;
+                case GLRenderer::gl11: major = 1; minor = 1; profile = OpenGLProfile::Default; break;
+                case GLRenderer::gl10: major = 1; minor = 0; profile = OpenGLProfile::Default; break;
 
-                case GLRenderer::gl42:
-                    major = 4; minor = 2;
-                    break;
-
-                case GLRenderer::gl41:
-                    major = 4; minor = 1;
-                    break;
-
-                case GLRenderer::gl40:
-                    major = 4; minor = 0;
-                    break;
-
-                case GLRenderer::gl33:
-                    major = 3; minor = 3;
-                    break;
-
-                case GLRenderer::gl32:
-                    major = 3; minor = 2;
-                    break;
-
-                case GLRenderer::gl31:
-                    major = 3; minor = 1;
-                    break;
-
-                case GLRenderer::gl30:
-                    major = 3; minor = 0;
-                    break;
-
-                case GLRenderer::gl21:
-                    major = 2; minor = 1;
-                    break;
-
-                case GLRenderer::gl20:
-                    major = 2; minor = 0;
-                    break;
-
-                case GLRenderer::gl15:
-                    major = 1; minor = 5;
-                    break;
-
-                case GLRenderer::gl14:
-                    major = 1; minor = 4;
-                    break;
-
-                case GLRenderer::gl13:
-                    major = 1; minor = 3;
-                    break;
-
-                case GLRenderer::gl12:
-                    major = 1; minor = 2;
-                    break;
-
-                case GLRenderer::gl11:
-                    major = 1; minor = 1;
-                    break;
-
-                case GLRenderer::gl10:
-                    major = 1; minor = 0;
-                    break;
-
-                case GLRenderer::None:
+                case GLRenderer::GL_None:
                     break;
             }
 
@@ -437,7 +402,7 @@ namespace TWE
             if (major == 0)
             {
                 delete window;
-                return nullptr;
+                return NULL;
             }
 
 
@@ -445,18 +410,23 @@ namespace TWE
             // Backend creates the actual window/context.
             // ----------------------------------------------------
 
+            SetTWGLVersion(major, minor, profile, 0);
+
             window->backendWindow =
-                CreateGLFWWindow(
+                (TWAPI_Window*)CreateTWWindow(
                     width,
                     height,
                     title
                 );
 
+            std::cout << "[TWE DEBUG] Backend window: "
+                << window->backendWindow << std::endl;
+
 
             if (!window->backendWindow)
             {
                 delete window;
-                return nullptr;
+                return NULL;
             }
 
 
@@ -469,18 +439,33 @@ namespace TWE
                 << GLRendererName(renderer.GL)
                 << " window.\n";
 
+            std::cout << "[TWE DEBUG] Before GLInit" << std::endl;
 
-            const char* actualVersion =
-                GetGLVersionString();
-
-
-            if (actualVersion)
+            if (!GLInit())
             {
-                std::cout
-                    << "Actual OpenGL: "
-                    << actualVersion
-                    << '\n';
+                std::cerr << "[TWE ERROR] OpenGL initialization failed!"
+                        << std::endl;
+
+                DestroyTWWindow(window->backendWindow);
+
+                delete window;
+                return NULL;
             }
+
+            std::cout << "[TWE DEBUG] After GLInit" << std::endl;
+
+
+            // const char* actualVersion =
+            //     GetGLVersionString();
+
+
+            // if (actualVersion)
+            // {
+            //     std::cout
+            //         << "Actual OpenGL: "
+            //         << actualVersion
+            //         << '\n';
+            // }
         }
 
 
@@ -494,7 +479,7 @@ namespace TWE
                 << "DirectX renderer is not implemented yet.\n";
 
             delete window;
-            return nullptr;
+            return NULL;
         }
 
 
@@ -508,7 +493,7 @@ namespace TWE
                 << "Vulkan renderer is not implemented yet.\n";
 
             delete window;
-            return nullptr;
+            return NULL;
         }
 
 
@@ -522,27 +507,39 @@ namespace TWE
                 << "Software renderer is not implemented yet.\n";
 
             delete window;
-            return nullptr;
+            return NULL;
         }
 
 
         else
         {
             delete window;
-            return nullptr;
+            return NULL;
         }
 
 
-        graphicsWindows.push_back(
-            window
-        );
+        std::cout << "[TWE DEBUG] Before push_back" << std::endl;
 
-        currentWindow =
-            window;
+        graphicsWindows.push_back(window);
+
+        std::cout << "[TWE DEBUG] After push_back" << std::endl;
+
+        currentWindow = window;
+
+        std::cout << "[TWE DEBUG] Before return" << std::endl;
 
         return window;
     }
 
+    bool Clear()
+    {
+        return GLClear();
+    }
+
+    void* GraphicsGetTWAPIWindowHandle(GraphicsWindow* window)
+    {
+        return (void*)window->backendWindow;
+    }
 
     // ============================================================
     // Destroy Window
@@ -558,23 +555,23 @@ namespace TWE
 
         if (currentWindow == window)
         {
-            MakeGLFWContextCurrent(
-                nullptr
+            MakeTWContextCurrent(
+                NULL
             );
 
             currentWindow =
-                nullptr;
+                NULL;
         }
 
 
         if (window->backendWindow)
         {
-            DestroyGLFWWindow(
+            DestroyTWWindow(
                 window->backendWindow
             );
 
             window->backendWindow =
-                nullptr;
+                NULL;
         }
 
 
@@ -591,7 +588,7 @@ namespace TWE
         }
 
 
-        if (currentWindow == nullptr &&
+        if (currentWindow == NULL &&
             !graphicsWindows.empty())
         {
             currentWindow =
@@ -645,7 +642,7 @@ namespace TWE
         currentWindow =
             window;
 
-        MakeGLFWContextCurrent(
+        MakeTWContextCurrent(
             window->backendWindow
         );
     }
@@ -683,10 +680,10 @@ namespace TWE
 
     GraphicsRenderer GetGraphicsRenderer()
     {
-        // if (!currentWindow)
-        // {
-        //     return;
-        // }
+        GraphicsRenderer renderer = {};
+
+        if (!currentWindow)
+            return renderer;
 
         return currentWindow->renderer;
     }
@@ -695,109 +692,26 @@ namespace TWE
     Renderer GetRenderer()
     {
         if (!currentWindow)
-            return Renderer::None;
+            return Renderer::R_None;
 
         return currentWindow->renderer.API;
     }
 
-    static bool ParseGLVersion(
-        const char* versionString,
-        int& major,
-        int& minor
-    )
-    {
-        if (!versionString)
-            return false;
-
-        major = 0;
-        minor = 0;
-
-        return std::sscanf(
-            versionString,
-            "%d.%d",
-            &major,
-            &minor
-        ) == 2;
-    }
-
     GLRenderer GetGLRenderer()
     {
-        const char* versionString =
-            GetGLVersionString();
+        if (!currentWindow)
+            return GLRenderer::GL_None;
 
-        if (!versionString)
-            return GLRenderer::None;
+        if (currentWindow->renderer.API != Renderer::GL)
+            return GLRenderer::GL_None;
 
-        int major;
-        int minor;
-
-        if (!ParseGLVersion(versionString, major, minor))
-            return GLRenderer::None;
-
-        if (major > 4 || (major == 4 && minor >= 6))
-            return GLRenderer::gl46;
-
-        if (major == 4 && minor >= 5)
-            return GLRenderer::gl45;
-
-        if (major == 4 && minor >= 4)
-            return GLRenderer::gl44;
-
-        if (major == 4 && minor >= 3)
-            return GLRenderer::gl43;
-
-        if (major == 4 && minor >= 2)
-            return GLRenderer::gl42;
-
-        if (major == 4 && minor >= 1)
-            return GLRenderer::gl41;
-
-        if (major == 4 && minor >= 0)
-            return GLRenderer::gl40;
-
-        if (major == 3 && minor >= 3)
-            return GLRenderer::gl33;
-
-        if (major == 3 && minor >= 2)
-            return GLRenderer::gl32;
-
-        if (major == 3 && minor >= 1)
-            return GLRenderer::gl31;
-
-        if (major == 3 && minor >= 0)
-            return GLRenderer::gl30;
-
-        if (major == 2 && minor >= 1)
-            return GLRenderer::gl21;
-
-        if (major == 2 && minor >= 0)
-            return GLRenderer::gl20;
-
-        if (major == 1 && minor >= 5)
-            return GLRenderer::gl15;
-
-        if (major == 1 && minor >= 4)
-            return GLRenderer::gl14;
-
-        if (major == 1 && minor >= 3)
-            return GLRenderer::gl13;
-
-        if (major == 1 && minor >= 2)
-            return GLRenderer::gl12;
-
-        if (major == 1 && minor >= 1)
-            return GLRenderer::gl11;
-
-        if (major == 1 && minor >= 0)
-            return GLRenderer::gl10;
-
-        return GLRenderer::None;
+        return currentWindow->renderer.GL;
     }
 
     DXRenderer GetDXRenderer()
     {
         if (!currentWindow)
-            return DXRenderer::None;
+            return DXRenderer::DX_None;
 
         return currentWindow->renderer.DX;
     }
@@ -806,7 +720,7 @@ namespace TWE
     VKRenderer GetVKRenderer()
     {
         if (!currentWindow)
-            return VKRenderer::None;
+            return VKRenderer::VK_None;
 
         return currentWindow->renderer.VK;
     }
@@ -839,8 +753,8 @@ namespace TWE
         if (window->renderer.API ==
             Renderer::GL)
         {
-            SwapGLFWBuffers(
-                window->backendWindow
+            SwapTWBuffers(
+                window->backendWindow, false
             );
         }
     }
@@ -857,7 +771,7 @@ namespace TWE
         if (!window)
             return true;
 
-        return GLFWWindowShouldClose(
+        return TWWindowShouldClose(
             window->backendWindow
         );
     }
@@ -872,7 +786,7 @@ namespace TWE
         if (!graphicsInitialized)
             return;
 
-        PollGLFWEvents();
+        PollTWEvents();
     }
 
 
@@ -891,12 +805,12 @@ namespace TWE
 
 
         currentWindow =
-            nullptr;
+            NULL;
 
 
         if (graphicsInitialized)
         {
-            ShutdownGLFWBackend();
+            ShutdownTWBackend();
 
             graphicsInitialized =
                 false;

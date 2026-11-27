@@ -37,6 +37,7 @@ VAO& VAO::operator=(VAO&& other) noexcept
 
 void VAO::LinkAttrib(VBO &VBO, unsigned int layout, unsigned int numComponents, unsigned int type, signed long long int stride, void* offset)
 {
+    (void)type;
     VBO.Bind();
     glVertexAttribPointer(layout, numComponents, GL_FLOAT, GL_FALSE, stride, offset);
     glEnableVertexAttribArray(layout);

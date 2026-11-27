@@ -81,7 +81,7 @@ OpenGLShader::OpenGLShader(
         vertexShader,
         1,
         &vertexSource,
-        nullptr
+        NULL
     );
 
     glCompileShader(vertexShader);
@@ -103,7 +103,7 @@ OpenGLShader::OpenGLShader(
         fragmentShader,
         1,
         &fragmentSource,
-        nullptr
+        NULL
     );
 
     glCompileShader(fragmentShader);
@@ -193,7 +193,7 @@ void OpenGLShader::CompileErrors(
             glGetShaderInfoLog(
                 shader,
                 sizeof(infoLog),
-                nullptr,
+                NULL,
                 infoLog
             );
 
@@ -218,7 +218,7 @@ void OpenGLShader::CompileErrors(
             glGetProgramInfoLog(
                 shader,
                 sizeof(infoLog),
-                nullptr,
+                NULL,
                 infoLog
             );
 

@@ -1,124 +1,354 @@
 #include "Camera.h"
 
-#include "glad/glad46.h"
+#include <TWAPI/TWAPI.h>
+#include "../Graphics/twstuff.h"
 
-// #include "GLFW/glfw3.h"
+#include <algorithm>
+#include <cmath>
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+/* // OpenGL 1.0 */
+#include <glad/gl10.h>
+
+/* // #ifndef GL_PROJECTION
+// #define GL_PROJECTION 0x1701
+// #endif
+
+// #ifndef GL_MODELVIEW
+// #define GL_MODELVIEW 0x1700
+// #endif
+
+// OpenGL 4.6 */
+#include "Rendering/shaderClass.h"
 
 namespace TWE
 {
-	
+    namespace
+    {
+        #define PI (float)3.14159265358979323846f
+        #define DEG_TO_RAD (float)(PI / 180.0f)
 
-	Camera::Camera(int width, int height, glm::vec3 position)
-	{
-		Camera::width = width;
-		Camera::height = height;
-		Position = position;
-	}
+        TWAPI_Window* GetWindowHandle(GraphicsWindow* window)
+        {
+            if (window == NULL)
+                return NULL;
 
-	void Camera::updateMatrix(float FOVdeg, float nearPlane, float farPlane)
-	{
-		// Initializes matrices since otherwise they will be the null matrix
-		glm::mat4 view = glm::mat4(1.0f);
-		glm::mat4 projection = glm::mat4(1.0f);
+            return GetTWAPIWindow(
+                GraphicsGetTWAPIWindowHandle(window)
+            );
+        }
+    }
 
-		// Makes camera look in the right direction from the right position
-		view = glm::lookAt(Position, Position + Orientation, Up);
-		// Adds perspective to the scene
-		projection = glm::perspective(glm::radians(FOVdeg), (float)width / height, nearPlane, farPlane);
+    /* // ============================================================
+    // Constructor
+    // ============================================================ */
 
-		// Sets new camera matrix
-		camMatrix = projection * view;
-	}
+    Camera::Camera(
+        int width,
+        int height,
+        glm::vec3 position,
+        GraphicsWindow* window,
+        Backend backend
+    )
+    : 
+      Position(position),
+      Orientation(0.0f, 0.0f, -1.0f),
+      Up(0.0f, 1.0f, 0.0f),
+      camMatrix(1.0f),
+      width(width),
+      height(height),
+      movementSpeed(5.0f),
+      mouseSensitivity(0.1f),
+      yaw(-90.0f),
+      pitch(0.0f),
+      FOV(70.0f),
+      nearPlane(0.1f),
+      farPlane(1000.0f),
+      mouseLookEnabled(true),
+      verticalMovementEnabled(true),
+      lastMouseX(0.0),
+      lastMouseY(0.0),
+      firstMouse(true),
+      Window(window),
+      backend(backend)
 
-	void Camera::Matrix(Shader& shader, const char* uniform)
-	{
-		// Exports camera matrix
-		shader.SetMat4(uniform, camMatrix);
-		// glUniformMatrix4fv(glGetUniformLocation(shader.OpenGLShader.ID, uniform), 1, GL_FALSE, glm::value_ptr(camMatrix));
-	}
+    {
+        UpdateOrientation();
 
-	// void Camera::Inputs(GLFWwindow* window)
-	// {
-	// 	// Handles key inputs
-	// 	if (Input::IsKeyPressed(Input::Key::W))
-	// 	{
-	// 		Position += speed * Orientation;
-	// 	}
-	// 	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-	// 	{
-	// 		Position += speed * -glm::normalize(glm::cross(Orientation, Up));
-	// 	}
-	// 	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-	// 	{
-	// 		Position += speed * -Orientation;
-	// 	}
-	// 	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-	// 	{
-	// 		Position += speed * glm::normalize(glm::cross(Orientation, Up));
-	// 	}
-	// 	if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
-	// 	{
-	// 		Position += speed * Up;
-	// 	}
-	// 	if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
-	// 	{
-	// 		Position += speed * -Up;
-	// 	}
-	// 	if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
-	// 	{
-	// 		speed = 0.4f;
-	// 	}
-	// 	else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_RELEASE)
-	// 	{
-	// 		speed = 0.1f;
-	// 	}
+        TWAPI_Window* handle = GetWindowHandle(Window);
 
+        if (handle != NULL)
+        {
+            lastMouseX = TWAPI_GetMouseX(handle);
+            lastMouseY = TWAPI_GetMouseY(handle);
+        }
+    }
 
-	// 	// Handles mouse inputs
-	// 	if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
-	// 	{
-	// 		// Hides mouse cursor
-	// 		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+    /* // ============================================================
+    // Update
+    // ============================================================ */
 
-	// 		// Prevents camera from jumping on the first click
-	// 		if (firstClick)
-	// 		{
-	// 			glfwSetCursorPos(window, (width / 2), (height / 2));
-	// 			firstClick = false;
-	// 		}
+    void Camera::Update(float deltaTime)
+    {
+        if (deltaTime < 0.0f)
+            deltaTime = 0.0f;
 
-	// 		// Stores the coordinates of the cursor
-	// 		double mouseX;
-	// 		double mouseY;
-	// 		// Fetches the coordinates of the cursor
-	// 		glfwGetCursorPos(window, &mouseX, &mouseY);
+        // Prevent enormous movement after pauses.
+        deltaTime = std::min(deltaTime, 0.1f);
 
-	// 		// Normalizes and shifts the coordinates of the cursor such that they begin in the middle of the screen
-	// 		// and then "transforms" them into degrees 
-	// 		float rotX = sensitivity * (float)(mouseY - (height / 2)) / height;
-	// 		float rotY = sensitivity * (float)(mouseX - (width / 2)) / width;
+        if (mouseLookEnabled)
+        {
+            UpdateMouse();
+        }
+        else
+        {
+            firstMouse = true;
+        }
+    }
 
-	// 		// Calculates upcoming vertical change in the Orientation
-	// 		glm::vec3 newOrientation = glm::rotate(Orientation, glm::radians(-rotX), glm::normalize(glm::cross(Orientation, Up)));
+    /* // ============================================================
+    // Mouse
+    // ============================================================ */
 
-	// 		// Decides whether or not the next vertical Orientation is legal or not
-	// 		if (abs(glm::angle(newOrientation, Up) - glm::radians(90.0f)) <= glm::radians(85.0f))
-	// 		{
-	// 			Orientation = newOrientation;
-	// 		}
+    void Camera::UpdateMouse()
+    {
+        TWAPI_Window* handle = GetWindowHandle(Window);
 
-	// 		// Rotates the Orientation left and right
-	// 		Orientation = glm::rotate(Orientation, glm::radians(-rotY), Up);
+        if (handle == NULL)
+            return;
 
-	// 		// Sets mouse cursor to the middle of the screen so that it doesn't end up roaming around
-	// 		glfwSetCursorPos(window, (width / 2), (height / 2));
-	// 	}
-	// 	else if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_RELEASE)
-	// 	{
-	// 		// Unhides cursor since camera is not looking around anymore
-	// 		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-	// 		// Makes sure the next time the camera looks around it doesn't jump
-	// 		firstClick = true;
-	// 	}
-	// }
+        const double mouseX = TWAPI_GetMouseX(handle);
+        const double mouseY = TWAPI_GetMouseY(handle);
+
+        if (firstMouse)
+        {
+            lastMouseX = mouseX;
+            lastMouseY = mouseY;
+
+            firstMouse = false;
+
+            return;
+        }
+
+        const float offsetX =
+            static_cast<float>(mouseX - lastMouseX);
+
+        const float offsetY =
+            static_cast<float>(lastMouseY - mouseY);
+
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+
+        yaw += offsetX * mouseSensitivity;
+        pitch += offsetY * mouseSensitivity;
+
+        if (pitch > 89.0f)
+            pitch = 89.0f;
+
+        if (pitch < -89.0f)
+            pitch = -89.0f;
+
+        UpdateOrientation();
+    }
+
+    // ============================================================
+    // Orientation
+    // ============================================================
+
+    void Camera::UpdateOrientation()
+    {
+        const float yawRadians = yaw * DEG_TO_RAD;
+        const float pitchRadians = pitch * DEG_TO_RAD;
+
+        Orientation = glm::normalize(
+            glm::vec3(
+                std::cos(yawRadians) * std::cos(pitchRadians),
+                std::sin(pitchRadians),
+                std::sin(yawRadians) * std::cos(pitchRadians)
+            )
+        );
+    }
+
+    glm::vec3 Camera::GetForward() const
+    {
+        return Orientation;
+    }
+
+    glm::vec3 Camera::GetRight() const
+    {
+        return glm::normalize(
+            glm::cross(Orientation, Up)
+        );
+    }
+
+    // ============================================================
+    // Transform
+    // ============================================================
+
+    void Camera::SetPosition(const glm::vec3& position)
+    {
+        Position = position;
+    }
+
+    void Camera::SetRotation(float newYaw, float newPitch)
+    {
+        yaw = newYaw;
+        pitch = newPitch;
+
+        if (pitch > 89.0f)
+            pitch = 89.0f;
+
+        if (pitch < -89.0f)
+            pitch = -89.0f;
+
+        UpdateOrientation();
+        firstMouse = true;
+    }
+
+    void Camera::SetViewportSize(int newWidth, int newHeight)
+    {
+        width = newWidth;
+        height = newHeight;
+    }
+
+    void Camera::SetProjection(
+        float fov,
+        float newNearPlane,
+        float newFarPlane
+    )
+    {
+        if (fov <= 0.0f || fov >= 180.0f)
+            return;
+
+        if (newNearPlane <= 0.0f ||
+            newFarPlane <= newNearPlane)
+            return;
+
+        FOV = fov;
+        nearPlane = newNearPlane;
+        farPlane = newFarPlane;
+    }
+
+    // ============================================================
+    // Matrix
+    // ============================================================
+
+    void Camera::UpdateMatrix()
+    {
+        if (width <= 0 || height <= 0)
+            return;
+
+        const float aspect =
+            static_cast<float>(width) /
+            static_cast<float>(height);
+
+        const glm::mat4 view = glm::lookAt(
+            Position,
+            Position + Orientation,
+            Up
+        );
+
+        const glm::mat4 projection = glm::perspective(
+            glm::radians(FOV),
+            aspect,
+            nearPlane,
+            farPlane
+        );
+
+        camMatrix = projection * view;
+    }
+
+    // ============================================================
+    // OpenGL 1.0
+    // ============================================================
+
+    bool Camera::Apply()
+    {
+        if (backend != Backend::BE_OpenGL10)
+            return false;
+
+        if (width <= 0 || height <= 0)
+            return false;
+
+        UpdateMatrix();
+
+        // --------------------------------------------------------
+        // Projection
+        // --------------------------------------------------------
+
+        glViewport(
+            0,
+            0,
+            width,
+            height
+        );
+
+        glMatrixMode(GL10_PROJECTION);
+
+        glLoadMatrixf(
+            glm::value_ptr(
+                glm::perspective(
+                    glm::radians(FOV),
+                    static_cast<float>(width) /
+                        static_cast<float>(height),
+                    nearPlane,
+                    farPlane
+                )
+            )
+        );
+
+        // --------------------------------------------------------
+        // View
+        // --------------------------------------------------------
+
+        glMatrixMode(GL10_MODELVIEW);
+
+        const glm::mat4 view = glm::lookAt(
+            Position,
+            Position + Orientation,
+            Up
+        );
+
+        glLoadMatrixf(glm::value_ptr(view));
+
+        return true;
+    }
+
+    // ============================================================
+    // OpenGL 4.6
+    // ============================================================
+
+    bool Camera::Apply(Shader& shader)
+    {
+        if (backend != Backend::BE_OpenGL46)
+            return false;
+
+        if (width <= 0 || height <= 0)
+            return false;
+
+        UpdateMatrix();
+
+        shader.SetMat4(
+            "camMatrix",
+            camMatrix
+        );
+
+        return true;
+    }
+
+    // ============================================================
+    // Backend
+    // ============================================================
+
+    void Camera::SetBackend(Backend newBackend)
+    {
+        backend = newBackend;
+    }
+
+    Camera::Backend Camera::GetBackend() const
+    {
+        return backend;
+    }
 }

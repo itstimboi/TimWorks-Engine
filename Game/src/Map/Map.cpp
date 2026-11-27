@@ -16,48 +16,48 @@ namespace GAME
     // MapVertex -> JSON
     // ------------------------------------------------------------
 
-    static json VertexToJSON(
-        const MapVertex& vertex
-    )
-    {
-        return
-        {
-            {
-                "position",
-                {
-                    vertex.position.x,
-                    vertex.position.y,
-                    vertex.position.z
-                }
-            },
+    // static json VertexToJSON(
+    //     const MapVertex& vertex
+    // )
+    // {
+    //     return
+    //     {
+    //         {
+    //             "position",
+    //             {
+    //                 vertex.position.x,
+    //                 vertex.position.y,
+    //                 vertex.position.z
+    //             }
+    //         },
 
-            {
-                "normal",
-                {
-                    vertex.normal.x,
-                    vertex.normal.y,
-                    vertex.normal.z
-                }
-            },
+    //         {
+    //             "normal",
+    //             {
+    //                 vertex.normal.x,
+    //                 vertex.normal.y,
+    //                 vertex.normal.z
+    //             }
+    //         },
 
-            {
-                "color",
-                {
-                    vertex.color.x,
-                    vertex.color.y,
-                    vertex.color.z
-                }
-            },
+    //         {
+    //             "color",
+    //             {
+    //                 vertex.color.x,
+    //                 vertex.color.y,
+    //                 vertex.color.z
+    //             }
+    //         },
 
-            {
-                "uv",
-                {
-                    vertex.uv.x,
-                    vertex.uv.y
-                }
-            }
-        };
-    }
+    //         {
+    //             "uv",
+    //             {
+    //                 vertex.uv.x,
+    //                 vertex.uv.y
+    //             }
+    //         }
+    //     };
+    // }
 
     bool Map::Init()
     {
@@ -159,45 +159,45 @@ namespace GAME
     // MapEntity -> JSON
     // ------------------------------------------------------------
 
-    static json EntityToJSON(
-        const MapEntity& entity
-    )
-    {
-        return
-        {
-            {
-                "type",
-                entity.type
-            },
+    // static json EntityToJSON(
+    //     const MapEntity& entity
+    // )
+    // {
+    //     return
+    //     {
+    //         {
+    //             "type",
+    //             entity.type
+    //         },
 
-            {
-                "position",
-                {
-                    entity.position.x,
-                    entity.position.y,
-                    entity.position.z
-                }
-            },
+    //         {
+    //             "position",
+    //             {
+    //                 entity.position.x,
+    //                 entity.position.y,
+    //                 entity.position.z
+    //             }
+    //         },
 
-            {
-                "rotation",
-                {
-                    entity.rotation.x,
-                    entity.rotation.y,
-                    entity.rotation.z
-                }
-            },
+    //         {
+    //             "rotation",
+    //             {
+    //                 entity.rotation.x,
+    //                 entity.rotation.y,
+    //                 entity.rotation.z
+    //             }
+    //         },
 
-            {
-                "scale",
-                {
-                    entity.scale.x,
-                    entity.scale.y,
-                    entity.scale.z
-                }
-            }
-        };
-    }
+    //         {
+    //             "scale",
+    //             {
+    //                 entity.scale.x,
+    //                 entity.scale.y,
+    //                 entity.scale.z
+    //             }
+    //         }
+    //     };
+    // }
 
 
     // ------------------------------------------------------------
@@ -317,23 +317,23 @@ namespace GAME
         return edge;
     }
 
-    static json EdgeToJSON(
-        const MapEdge& edge
-    )
-    {
-        return
-        {
-            {
-                "vertexA",
-                edge.vertexA
-            },
+    // static json EdgeToJSON(
+    //     const MapEdge& edge
+    // )
+    // {
+    //     return
+    //     {
+    //         {
+    //             "vertexA",
+    //             edge.vertexA
+    //         },
 
-            {
-                "vertexB",
-                edge.vertexB
-            }
-        };
-    }
+    //         {
+    //             "vertexB",
+    //             edge.vertexB
+    //         }
+    //     };
+    // }
 
     // ------------------------------------------------------------
     // New
@@ -438,19 +438,19 @@ namespace GAME
     //     return true;
     // }
 
-    static TE::Vertex MapVertexToVertex(
-        const MapVertex& mapVertex
-    )
-    {
-        TE::Vertex vertex;
+    // static TWE::Vertex MapVertexToVertex(
+    //     const MapVertex& mapVertex
+    // )
+    // {
+    //     TWE::Vertex vertex;
 
-        vertex.position = mapVertex.position;
-        vertex.normal = mapVertex.normal;
-        vertex.color = mapVertex.color;
-        vertex.texUV = mapVertex.uv;
+    //     vertex.position = mapVertex.position;
+    //     vertex.normal = mapVertex.normal;
+    //     vertex.color = mapVertex.color;
+    //     vertex.texUV = mapVertex.uv;
 
-        return vertex;
-    }
+    //     return vertex;
+    // }
 
     /*bool Map::BuildMeshes()
     {
@@ -542,294 +542,146 @@ namespace GAME
         // Build one mesh per surface
         // --------------------------------------------------------
 
-        for (const MapSurface& surface :
-            data.surfaces)
+        for (const MapSurface& surface : data.surfaces)
         {
             // ----------------------------------------------------
             // Validate material
             // ----------------------------------------------------
 
-            if (surface.material >=
-                data.materials.size())
+            if (surface.material >= data.materials.size())
             {
                 std::cerr
-                    << "Map surface references invalid "
-                    << "material: "
-                    << surface.material
-                    << '\n';
+                    << "Map surface references invalid material: "
+                    << surface.material << '\n';
 
                 return false;
             }
 
-
             // ----------------------------------------------------
-            // Surface vertices
-            //
-            // surface
-            //    ↓
-            // edges
-            //    ↓
-            // vertices
+            // Reconstruct polygon from edges
             // ----------------------------------------------------
 
             std::vector<unsigned int> surfaceVertices;
 
-            for (unsigned int edgeIndex :
-                surface.edges)
+            for (unsigned int edgeIndex : surface.edges)
             {
-                // -----------------------------------------------
-                // Validate edge
-                // -----------------------------------------------
-
                 if (edgeIndex >= data.edges.size())
                 {
                     std::cerr
                         << "Surface references invalid edge: "
-                        << edgeIndex
-                        << '\n';
+                        << edgeIndex << '\n';
 
                     return false;
                 }
 
-                const MapEdge& edge =
-                    data.edges[edgeIndex];
+                const MapEdge& edge = data.edges[edgeIndex];
 
-
-                // -----------------------------------------------
-                // Validate vertex A
-                // -----------------------------------------------
-
-                if (edge.vertexA >= data.vertices.size())
+                if (edge.vertexA >= data.vertices.size() ||
+                    edge.vertexB >= data.vertices.size())
                 {
-                    std::cerr
-                        << "Edge "
-                        << edgeIndex
-                        << " references invalid vertex A: "
-                        << edge.vertexA
-                        << '\n';
-
+                    std::cerr << "Edge references invalid vertex.\n";
                     return false;
                 }
-
-
-                // -----------------------------------------------
-                // Validate vertex B
-                // -----------------------------------------------
-
-                if (edge.vertexB >= data.vertices.size())
-                {
-                    std::cerr
-                        << "Edge "
-                        << edgeIndex
-                        << " references invalid vertex B: "
-                        << edge.vertexB
-                        << '\n';
-
-                    return false;
-                }
-
-
-                // -----------------------------------------------
-                // Add vertices
-                // -----------------------------------------------
 
                 if (surfaceVertices.empty())
                 {
-                    surfaceVertices.push_back(
-                        edge.vertexA
-                    );
-
-                    surfaceVertices.push_back(
-                        edge.vertexB
-                    );
+                    surfaceVertices.push_back(edge.vertexA);
+                    surfaceVertices.push_back(edge.vertexB);
                 }
                 else
                 {
-                    // -------------------------------------------
-                    // Add only the new endpoint.
-                    //
-                    // This assumes edges are stored in the
-                    // correct order around the surface.
-                    // -------------------------------------------
-
-                    unsigned int lastVertex =
-                        surfaceVertices.back();
+                    unsigned int lastVertex = surfaceVertices.back();
 
                     if (edge.vertexA == lastVertex)
                     {
-                        surfaceVertices.push_back(
-                            edge.vertexB
-                        );
+                        surfaceVertices.push_back(edge.vertexB);
                     }
                     else if (edge.vertexB == lastVertex)
                     {
-                        surfaceVertices.push_back(
-                            edge.vertexA
-                        );
+                        surfaceVertices.push_back(edge.vertexA);
                     }
                     else
                     {
-                        // ---------------------------------------
-                        // Edge isn't connected to previous edge.
-                        // ---------------------------------------
-
-                        std::cerr
-                            << "Surface contains disconnected "
-                            << "edges.\n";
-
+                        std::cerr << "Surface contains disconnected edges.\n";
                         return false;
                     }
                 }
             }
 
-
-            // ----------------------------------------------------
-            // Need at least one triangle
-            // ----------------------------------------------------
-
-            if (surfaceVertices.size() < 3)
-            {
-                std::cerr
-                    << "Surface contains fewer than 3 vertices.\n";
-
-                continue;
-            }
-
-
             // ----------------------------------------------------
             // Remove duplicate closing vertex
-            //
-            // Example:
-            //
-            // 0 -> 1 -> 2 -> 3 -> 0
-            //
-            // becomes:
-            //
-            // 0 -> 1 -> 2 -> 3
             // ----------------------------------------------------
 
-            if (surfaceVertices.front() ==
-                surfaceVertices.back())
+            if (surfaceVertices.size() > 1 &&
+                surfaceVertices.front() == surfaceVertices.back())
             {
                 surfaceVertices.pop_back();
             }
 
-
-            // ----------------------------------------------------
-            // Create vertices
-            // ----------------------------------------------------
-
-            std::vector<TE::Vertex> vertices;
-
-            vertices.reserve(
-                surfaceVertices.size()
-            );
-
-            for (unsigned int vertexIndex :
-                surfaceVertices)
+            if (surfaceVertices.size() < 3)
             {
-                if (vertexIndex >= data.vertices.size())
-                {
-                    std::cerr
-                        << "Invalid surface vertex: "
-                        << vertexIndex
-                        << '\n';
-
-                    return false;
-                }
-
-                const MapVertex& mapVertex =
-                    data.vertices[vertexIndex];
-
-                TE::Vertex vertex;
-
-                vertex.position =
-                    mapVertex.position;
-
-                vertex.normal =
-                    mapVertex.normal;
-
-                vertex.color =
-                    mapVertex.color;
-
-                vertex.texUV =
-                    mapVertex.uv;
-
-                vertices.push_back(
-                    vertex
-                );
+                std::cerr << "Surface contains fewer than 3 vertices.\n";
+                continue;
             }
 
+            // ----------------------------------------------------
+            // Convert vertices
+            // ----------------------------------------------------
+
+            std::vector<TWE::Vertex> vertices;
+
+            vertices.reserve(surfaceVertices.size());
+
+            for (unsigned int vertexIndex : surfaceVertices)
+            {
+                const MapVertex& mapVertex = data.vertices[vertexIndex];
+
+                TWE::Vertex vertex;
+
+                vertex.position = mapVertex.position;
+                vertex.normal = mapVertex.normal;
+                vertex.color = mapVertex.color;
+                vertex.texUV = mapVertex.uv;
+
+                vertices.push_back(vertex);
+            }
 
             // ----------------------------------------------------
             // Triangulate polygon
-            //
-            // For:
-            //
-            // 0 1 2 3
-            //
-            // produces:
-            //
-            // 0 1 2
-            // 0 2 3
             // ----------------------------------------------------
 
             std::vector<unsigned int> indices;
 
-            for (size_t i = 1;
-                i + 1 < surfaceVertices.size();
-                i++)
+            for (size_t i = 1; i + 1 < vertices.size(); i++)
             {
                 indices.push_back(0);
-
-                indices.push_back(
-                    static_cast<unsigned int>(i)
-                );
-
-                indices.push_back(
-                    static_cast<unsigned int>(i + 1)
-                );
+                indices.push_back(static_cast<unsigned int>(i));
+                indices.push_back(static_cast<unsigned int>(i + 1));
             }
 
-
             // ----------------------------------------------------
-            // Load texture
+            // Convert material
             // ----------------------------------------------------
 
-            std::vector<TE::Texture> textures;
+            std::vector<TWE::Material> materials;
 
-            const MapMaterial& material =
-                data.materials[surface.material];
-
-            if (!material.texture.empty())
-            {
-                textures.emplace_back(
-                    material.texture.c_str(),
-                    "diffuse",
-                    GL_TEXTURE0
-                );
-            }
-
+            materials.emplace_back();
 
             // ----------------------------------------------------
             // Create mesh
             // ----------------------------------------------------
 
             meshes.emplace_back(
-				TE::Mesh(
-					vertices,
-					indices,
-					textures
-				)
+                std::move(vertices),
+                std::move(indices),
+                std::move(materials)
             );
         }
-
 
         std::cout
             << "Built "
             << meshes.size()
             << " map meshes\n";
-
 
         return true;
     }
@@ -1086,30 +938,23 @@ namespace GAME
 
     void Map::Draw(
         MapHandle map,
-        TE::Shader& shader,
-        TE::Camera& camera
+        TWE::Camera& camera
     )
     {
         if (map >= mapCache.size())
         {
             std::cerr
                 << "Invalid MapHandle: "
-                << map
-                << '\n';
+                << map << '\n';
 
             return;
         }
 
-        Map* currentMap =
-            mapCache[map];
+        Map* currentMap = mapCache[map];
 
-        for (TE::Mesh& mesh :
-            currentMap->meshes)
+        for (TWE::Mesh& mesh : currentMap->meshes)
         {
-            mesh.Draw(
-                shader,
-                camera
-            );
+            mesh.Draw(camera);
         }
     }
 

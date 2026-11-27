@@ -1,6 +1,6 @@
 #include "shaderClass.h"
 
-#include "Graphics/Graphics.h"
+#include "../Graphics/Graphics.h"
 
 #include <glad/glad46.h>
 
@@ -101,7 +101,7 @@ namespace TWE
                 glGetShaderInfoLog(
                     shader,
                     sizeof(infoLog),
-                    nullptr,
+                    NULL,
                     infoLog
                 );
 
@@ -128,7 +128,7 @@ namespace TWE
             glGetProgramInfoLog(
                 shader,
                 sizeof(infoLog),
-                nullptr,
+                NULL,
                 infoLog
             );
 
@@ -174,7 +174,7 @@ namespace TWE
     //         vertexShader,
     //         1,
     //         &vertexSource,
-    //         nullptr
+    //         NULL
     //     );
 
     //     glCompileShader(vertexShader);
@@ -196,7 +196,7 @@ namespace TWE
     //         fragmentShader,
     //         1,
     //         &fragmentSource,
-    //         nullptr
+    //         NULL
     //     );
 
     //     glCompileShader(fragmentShader);
@@ -243,7 +243,9 @@ namespace TWE
 
     static unsigned int CreateOpenGLShaderProgram(
         const char* vertexSource,
-        const char* fragmentSource
+        const char* fragmentSource,
+        const ShaderAttributeBinding* attributes = NULL,
+        unsigned int attributeCount = 0
     )
     {
         // ========================================================
@@ -257,7 +259,7 @@ namespace TWE
             vertexShader,
             1,
             &vertexSource,
-            nullptr
+            NULL
         );
 
         glCompileShader(vertexShader);
@@ -279,7 +281,7 @@ namespace TWE
             fragmentShader,
             1,
             &fragmentSource,
-            nullptr
+            NULL
         );
 
         glCompileShader(fragmentShader);
@@ -306,6 +308,18 @@ namespace TWE
             program,
             fragmentShader
         );
+
+        for (unsigned int i = 0; i < attributeCount; ++i)
+        {
+            if (attributes[i].name != NULL)
+            {
+                glBindAttribLocation(
+                    program,
+                    attributes[i].location,
+                    attributes[i].name
+                );
+            }
+        }
 
         glLinkProgram(program);
 
@@ -546,11 +560,12 @@ namespace TWE
 
             // Compile directly from source
 
-            backend->ID =
-                CreateOpenGLShaderProgram(
-                    source.vertex,
-                    source.fragment
-                );
+            backend->ID = CreateOpenGLShaderProgram(
+                source.vertex,
+                source.fragment,
+                source.attributes,
+                source.attributeCount
+            );
 
 
             return;
@@ -619,7 +634,7 @@ namespace TWE
         : backend(other.backend),
           language(other.language)
     {
-        other.backend = nullptr;
+        other.backend = NULL;
     }
 
 
@@ -643,7 +658,7 @@ namespace TWE
                 other.language;
 
 
-            other.backend = nullptr;
+            other.backend = NULL;
         }
 
         return *this;
@@ -656,7 +671,7 @@ namespace TWE
 
     void Shader::Activate()
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -675,7 +690,7 @@ namespace TWE
 
     void Shader::Delete()
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -691,7 +706,7 @@ namespace TWE
 
         delete backend;
 
-        backend = nullptr;
+        backend = NULL;
     }
 
 
@@ -720,7 +735,7 @@ namespace TWE
         bool value
     )
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -743,7 +758,7 @@ namespace TWE
         int value
     )
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -766,7 +781,7 @@ namespace TWE
         float value
     )
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -789,7 +804,7 @@ namespace TWE
         const glm::vec3& value
     )
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -813,7 +828,7 @@ namespace TWE
         const glm::vec4& value
     )
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 
@@ -837,7 +852,7 @@ namespace TWE
         const glm::mat4& value
     )
     {
-        if (backend == nullptr)
+        if (backend == NULL)
             return;
 
 

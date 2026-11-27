@@ -5,7 +5,7 @@
 
 #include <glm/glm.hpp>
 
-#include "Mesh/Mesh.h"
+#include <TWE/TimWorksEngine.h>
 #include "MapFormat.h"
 
 namespace GAME
@@ -31,8 +31,7 @@ namespace GAME
 
 		static void Draw(
 			MapHandle map,
-			TE::Shader& shader,
-			TE::Camera& camera
+			TWE::Camera& camera
 		);
 
 
@@ -66,7 +65,7 @@ namespace GAME
 
 		MapData data;
 
-		std::vector<TE::Mesh> meshes;
+		std::vector<TWE::Mesh> meshes;
 
 
 		static std::vector<Map*> mapCache;

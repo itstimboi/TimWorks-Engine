@@ -1,9 +1,11 @@
 #pragma once
 
-#include "Textures/Texture.h"
-#include "Rendering/shaderClass.h"
-#include "Camera/Camera.h"
-#include "Mesh/Mesh.h"
+#include "../Textures/Texture.h"
+#include "../Rendering/shaderClass.h"
+#include "../Camera/Camera.h"
+#include "../Mesh/Mesh.h"
+
+#include "../Export.h"
 
 #include <vector>
 #include <glm/glm.hpp>
@@ -12,7 +14,7 @@
 
 namespace TWE
 {
-    class Sprite
+    class TWE_API Sprite
     {
     public:
 
